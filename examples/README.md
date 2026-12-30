@@ -26,7 +26,7 @@ repository root.
 Install the package in your app, then copy [`react/Dictation.tsx`](react/Dictation.tsx):
 
 ```sh
-npm install github:erfan-alk82/TinyASR.js
+npm install --allow-git=root github:erfan-alk82/TinyASR.js
 ```
 
 For Next.js, copy the files in [`nextjs/app`](nextjs/app). No configuration is needed.

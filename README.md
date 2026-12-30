@@ -22,11 +22,20 @@ small speech recognizer compiled to WebAssembly. There is no server, API key or 
 The package is not on npm yet. Install it from GitHub:
 
 ```sh
-npm install github:erfan-alk82/TinyASR.js
+npm install --allow-git=root github:erfan-alk82/TinyASR.js
 ```
 
-npm builds it during the installation, which needs Node.js 22 or newer. To stay on one version, add a
-commit: `github:erfan-alk82/TinyASR.js#<commit>`.
+npm builds the package during the installation. That needs Node.js 22 or newer and can take a few
+minutes. A warning that the `prepare` script is not covered by `allowScripts` is harmless.
+
+npm 12 refuses Git dependencies by default, which is what `--allow-git=root` is for. So that later runs of
+`npm install` and `npm ci` work too, add this line to your project's `.npmrc`:
+
+```ini
+allow-git=root
+```
+
+To stay on one version, add a commit: `github:erfan-alk82/TinyASR.js#<commit>`.
 
 ## Quick start
 
