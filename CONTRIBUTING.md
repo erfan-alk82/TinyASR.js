@@ -77,6 +77,15 @@ source and license in [`tests/fixtures/README.md`](tests/fixtures/README.md).
 3. Run `npm run models:manifest`, then every test suite.
 4. Update [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
+## Releasing
+
+1. Set the version with `npm version <version> --no-git-tag-version`, and update `CHANGELOG.md` and the
+   install link in `README.md` and `examples/README.md`.
+2. Merge to `main` and wait for CI.
+3. Run `npm run build` and `npm pack`, create a GitHub release with the tag `v<version>`, and attach the
+   `.tgz` file.
+4. Publish that same file: `npm publish tinyasr-js-<version>.tgz`.
+
 ## License of contributions
 
 Contributions are accepted under [Apache-2.0](LICENSE), as section 5 of the license describes. There is no

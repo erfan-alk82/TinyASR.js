@@ -1,6 +1,6 @@
 {
   "name": "tinyasr-js",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Private, on-device speech recognition for the web. A TypeScript SDK and React hook for the TinyASR WebAssembly engine.",
   "keywords": [
     "speech-recognition",
