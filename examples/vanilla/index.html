@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TinyASR.js without a framework</title>
+    <!-- With a bundler, install the package and import from 'tinyasr-js' instead. -->
+    <script type="importmap">
+      { "imports": { "tinyasr-js": "../../dist/index.js" } }
+    </script>
+  </head>
+  <body>
+    <h1>TinyASR.js without a framework</h1>
+    <p>
+      <label>
+        Language
+        <select id="language">
+          <option value="en">English</option>
+          <option value="fa">Persian</option>
+        </select>
+      </label>
+    </p>
+    <p>
+      <label>Audio file <input id="file" type="file" accept="audio/*" /></label>
+      <button id="record" type="button">Record</button>
+    </p>
+    <p id="status" role="status">Choose a file or record. The first use downloads the model.</p>
+    <p id="text" dir="auto"></p>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
