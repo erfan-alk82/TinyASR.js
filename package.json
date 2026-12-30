@@ -1,0 +1,99 @@
+{
+  "name": "tinyasr-js",
+  "version": "0.1.0",
+  "description": "Private, on-device speech recognition for the web. A TypeScript SDK and React hook for the TinyASR WebAssembly engine.",
+  "keywords": [
+    "speech-recognition",
+    "speech-to-text",
+    "asr",
+    "transcription",
+    "wasm",
+    "webassembly",
+    "offline",
+    "on-device",
+    "react",
+    "persian",
+    "subtitles"
+  ],
+  "license": "Apache-2.0",
+  "author": "TinyASR.js contributors",
+  "homepage": "https://github.com/erfan-alk82/TinyASR.js#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/erfan-alk82/TinyASR.js.git"
+  },
+  "bugs": {
+    "url": "https://github.com/erfan-alk82/TinyASR.js/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./react": {
+      "types": "./dist/types/react/index.d.ts",
+      "default": "./dist/react.js"
+    },
+    "./manifest.json": "./dist/assets/manifest.json",
+    "./assets/*": "./dist/assets/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "scripts": {
+    "generate": "node scripts/generate-assets.mjs",
+    "build": "node scripts/build.mjs",
+    "prepare": "node scripts/build.mjs",
+    "typecheck": "npm run generate && tsc -p tsconfig.json",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "test": "npm run generate && vitest run --project unit",
+    "test:coverage": "npm run generate && vitest run --project unit --coverage",
+    "test:integration": "node scripts/fetch-models.mjs en-fa && npm run generate && vitest run --project integration",
+    "test:e2e": "node scripts/fetch-models.mjs en-fa && node scripts/build-e2e.mjs && playwright test",
+    "test:package": "node scripts/verify-package.mjs",
+    "dev": "npm --prefix playground run dev",
+    "build:playground": "npm --prefix playground run build",
+    "models:manifest": "node scripts/generate-manifest.mjs && node scripts/generate-model-docs.mjs",
+    "wasm:verify": "node scripts/verify-wasm.mjs",
+    "wasm:build": "node scripts/build-wasm.mjs"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
+    "@testing-library/react": "^16.3.3",
+    "@types/audioworklet": "^0.0.103",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "jsdom": "^31.3.0",
+    "prettier": "^3.10.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "6.0",
+    "typescript-eslint": "^8.79.0",
+    "vitest": "^5.1.2"
+  }
+}
