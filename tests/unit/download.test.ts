@@ -12,6 +12,17 @@ const serve = (response: () => Response | Promise<Response>) => {
   vi.stubGlobal('fetch', fetch);
   return fetch;
 };
+/** Grants one lock at a time, whatever its name. Node.js has the real API only from version 24. */
+const createFakeLocks = () => {
+  let last: Promise<unknown> = Promise.resolve();
+  return {
+    request: (_name: string, _options: LockOptions, callback: () => Promise<unknown>) => {
+      const result = last.then(callback);
+      last = result.catch(() => undefined);
+      return result;
+    },
+  };
+};
 
 beforeEach(() => {
   fakeCaches = createFakeCaches();
@@ -37,9 +48,18 @@ describe('loadAsset', () => {
   });
 
   test('shares one download between simultaneous loads', async () => {
+    vi.stubGlobal('navigator', { locks: createFakeLocks() });
     const fetch = serve(() => new Response(body));
     await Promise.all([loadAsset(asset, { cache: true }), loadAsset(asset, { cache: true })]);
     expect(fetch).toHaveBeenCalledOnce();
+  });
+
+  test('loads without the Web Locks API', async () => {
+    vi.stubGlobal('navigator', {});
+    serve(() => new Response(body));
+    const loads = [loadAsset(asset, { cache: true }), loadAsset(asset, { cache: true })];
+    const results = await Promise.all(loads);
+    expect(results.map(({ bytes }) => text(bytes))).toEqual(['model weights', 'model weights']);
   });
 
   test('replaces a corrupt cache entry', async () => {
