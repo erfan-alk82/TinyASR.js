@@ -1,9 +1,8 @@
 import { openMicrophone } from './audio/capture.js';
 import { DEFAULT_LIMITS, decodeInput } from './audio/decode.js';
 import { loadWasm, withScriptUrl } from './assets.js';
-import { getCapabilities } from './capabilities.js';
+import { assertSupported } from './capabilities.js';
 import { TinyASRError, abortable, throwIfAborted, toTinyASRError } from './errors.js';
-import workerSource from './generated/worker-source.js';
 import workletSource from './generated/worklet-source.js';
 import { loadManifest, resolveModel } from './models/manifest.js';
 import { startSession } from './session.js';
@@ -18,7 +17,8 @@ import type {
   TranscribeOptions,
   Transcript,
 } from './types.js';
-import { WorkerClient, createWorker } from './worker/client.js';
+import type { WorkerClient } from './worker/client.js';
+import { createWorkerClient } from './worker/start.js';
 
 const disposedError = () => new TinyASRError('DISPOSED', 'This engine was disposed');
 
@@ -40,14 +40,18 @@ class WorkerEngine implements TinyASR {
 
   async transcribe(
     input: Blob | AudioBuffer | PCM,
-    { signal }: TranscribeOptions = {},
+    { signal, onSegment }: TranscribeOptions = {},
   ): Promise<Transcript> {
     const job = this.#claim(signal);
     try {
       const { samples, sampleRate } = await abortable(decodeInput(input, this.#limits), job.signal);
       // The copy is moved to the worker; the caller keeps its own samples.
       const copy = samples.slice();
-      return await this.#client.transcribe(copy, sampleRate, this.#options.onProgress, job.signal);
+      return await this.#client.transcribe(copy, sampleRate, {
+        onProgress: this.#options.onProgress,
+        onSegment,
+        signal: job.signal,
+      });
     } catch (error) {
       throw this.#isDisposed ? disposedError() : error;
     } finally {
@@ -101,39 +105,24 @@ class WorkerEngine implements TinyASR {
   }
 }
 
-function assertSupported(): void {
-  const { supported, simd, worker, secureContext } = getCapabilities();
-  if (supported) return;
-  const missing = [
-    !secureContext && 'a secure context (HTTPS or localhost)',
-    !worker && 'Web Workers',
-    !simd && 'WebAssembly SIMD',
-  ].filter(Boolean);
-  throw new TinyASRError(
-    'UNSUPPORTED_BROWSER',
-    `Speech recognition needs ${missing.join(', ') || 'DecompressionStream'}`,
-  );
-}
-
 /** Downloads (or reuses) the model for a language and starts an engine in its own worker. */
 export async function createTinyASR(options: Options): Promise<TinyASR> {
   const { signal, onProgress } = options;
   throwIfAborted(signal);
   assertSupported();
-  const manifest = await loadManifest(options.manifestUrl, signal);
-  const model = resolveModel(manifest, options.language, options.model);
-  const { wasm, runtime } = await loadWasm(options);
+  const [model, { wasm, runtime }] = await Promise.all([
+    loadManifest(options.manifestUrl, signal).then((manifest) =>
+      resolveModel(manifest, options.language, options.model),
+    ),
+    loadWasm(options),
+  ]);
   throwIfAborted(signal);
 
-  const client = await withScriptUrl(
-    options.workerUrl,
-    workerSource,
-    (url) => new WorkerClient(createWorker(url)),
-  );
+  const client = await createWorkerClient(options.workerUrl);
   try {
     const { id: modelId, language, asr, vad } = model;
     const config = { modelId, language, asr, vad, cache: options.cache ?? true, wasm, runtime };
-    const info = await client.init(config, onProgress, signal);
+    const info = await client.init(config, { onProgress, signal });
     return new WorkerEngine(client, info, options);
   } catch (error) {
     const typed = toTinyASRError(error, 'WORKER_FAILED');

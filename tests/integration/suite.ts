@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import { beforeAll, describe, expect, test } from 'vitest';
 import { DEFAULT_MANIFEST } from '../../src/models/default-manifest.js';
+import { resolveDetector } from '../../src/models/manifest.js';
 import type { ModelAsset } from '../../src/models/manifest.js';
 import { InferenceHost } from '../../src/worker/host.js';
 import { PROTOCOL_VERSION } from '../../src/worker/protocol.js';
@@ -13,6 +14,7 @@ import { readWav } from '../helpers.js';
 
 /** The real engine and model on real speech, through the same code the browser worker runs. */
 const root = new URL('../../', import.meta.url);
+const languageDetector = DEFAULT_MANIFEST.languageDetector!;
 const model = DEFAULT_MANIFEST.models.find(({ id }) => id === 'en-fa')!;
 const read = (asset: ModelAsset) => readFile(new URL(`.cache/models/${asset.url}`, root));
 const fixture = (name: string) => readWav(new URL(`tests/fixtures/${name}.wav`, root));
@@ -59,17 +61,40 @@ export function describeEngine(file: string): void {
       assets = new Map([
         [model.file.sha256, await read(model.file)],
         [DEFAULT_MANIFEST.vad.sha256, await read(DEFAULT_MANIFEST.vad)],
+        [languageDetector.sha256, await read(languageDetector)],
       ]);
     });
+
+    const asDataUrl = (asset: ModelAsset): ModelAsset => ({
+      ...asset,
+      url: `data:application/octet-stream;base64,${assets.get(asset.sha256)!.toString('base64')}`,
+    });
+
+    async function detect(samples: Float32Array<ArrayBuffer>) {
+      const events: WorkerEvent[] = [];
+      await new InferenceHost((event) => events.push(event)).handle({
+        type: 'DETECT',
+        id: 1,
+        protocol: PROTOCOL_VERSION,
+        config: {
+          detector: asDataUrl(languageDetector),
+          vad: asDataUrl(DEFAULT_MANIFEST.vad),
+          cache: false,
+          wasm: new Uint8Array(wasm).buffer,
+          languages: resolveDetector(DEFAULT_MANIFEST).languages,
+          samples,
+          sampleRate: 16_000,
+        },
+      });
+      const last = events.at(-1);
+      if (last?.type !== 'DETECTED') throw new Error(`no result: ${JSON.stringify(last)}`);
+      return last.detected;
+    }
 
     async function startHost(language: 'en' | 'fa') {
       const events: WorkerEvent[] = [];
       const host = new InferenceHost((event) => events.push(event));
       const send = (command: Command) => host.handle(command);
-      const asDataUrl = (asset: ModelAsset): ModelAsset => ({
-        ...asset,
-        url: `data:application/octet-stream;base64,${assets.get(asset.sha256)!.toString('base64')}`,
-      });
       await send({
         type: 'INIT',
         id: 1,
@@ -104,12 +129,15 @@ export function describeEngine(file: string): void {
         await send({ type: 'TRANSCRIBE', id: 2, samples: samples.slice(), sampleRate: 16_000 });
         const transcript = result();
         expect(recall(SPOKEN[language], transcript.text)).toBeGreaterThan(0.85);
+        const early = events.filter((event) => event.type === 'FINAL');
+        expect(early.map(({ segment }) => segment)).toEqual(transcript.segments);
         expect(transcript.duration).toBeCloseTo(duration);
         const timed = transcript.segments.flatMap((segment) => segment.words!);
         expect(timed.every(({ start, end }) => start >= 0 && end >= start && end <= duration)).toBe(
           true,
         );
 
+        const liveStart = events.length;
         await send({ type: 'START', id: 3, sampleRate: 16_000 });
         for (let i = 0; i < samples.length; i += 3_200) {
           await send({ type: 'AUDIO', id: 3, samples: samples.slice(i, i + 3_200) });
@@ -118,11 +146,21 @@ export function describeEngine(file: string): void {
         expect(recall(SPOKEN[language], result().text)).toBeGreaterThan(0.85);
         expect(events.some(({ type }) => type === 'PARTIAL')).toBe(true);
         const finals = events
+          .slice(liveStart)
           .filter((event) => event.type === 'FINAL')
           .map(({ segment }) => segment);
         expect(finals).toEqual(result().segments);
       },
     );
+
+    test('hears which of all languages is spoken', async () => {
+      for (const language of ['en', 'fa'] as const) {
+        const detected = await detect((await fixture(language)).slice());
+        expect(detected?.language).toBe(language);
+        expect(detected?.confidence).toBeGreaterThan(0.5);
+      }
+      expect(await detect(new Float32Array(32_000))).toBeNull();
+    });
 
     test('returns nothing for silence and refuses wrong models', async () => {
       const { send, result } = await startHost('en');

@@ -15,6 +15,9 @@ means `uz-Latn` and `zh` means `zh-Hans`. For Kurdish, name the variant you want
 A code in **bold** is the default model for that language. Every model also needs the shared voice
 detector, a 1.9 MB download.
 
+If you do not know the language of a recording, [`detectLanguage`](api.md#detectlanguageinput-options) finds it
+with a separate 3.9 MB model.
+
 <!-- models:start -->
 
 | Model id            | Language codes                                                                                                                           | Download |

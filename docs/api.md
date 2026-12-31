@@ -3,6 +3,9 @@
 ```ts
 import {
   createTinyASR,
+  detectLanguage,
+  decodeAudio,
+  toWAV,
   getCapabilities,
   listModels,
   clearModelCache,
@@ -17,6 +20,8 @@ import { useTinyASR } from 'tinyasr-react/react';
 - [`transcribe`](#asrtranscribeinput-options), [`startMicrophone`](#asrstartmicrophoneoptions),
   [`dispose`](#asrdispose)
 - [`useTinyASR`](#usetinyasroptions)
+- [`detectLanguage`](#detectlanguageinput-options)
+- [`decodeAudio`](#decodeaudioinput-options), [`toWAV`](#towavpcm)
 - [`toSRT`, `toVTT`](#tosrttranscript-options-tovtttranscript-options)
 - [`getCapabilities`](#getcapabilities), [`listModels`](#listmodelsoptions),
   [`clearModelCache`](#clearmodelcache)
@@ -55,6 +60,8 @@ Recognizes a whole recording. Resolves to a [`Transcript`](#types).
   `{ samples: Float32Array, sampleRate: number }` with mono samples in [-1, 1]. Your samples are
   copied, not changed.
 - `options.signal`: aborts at once with `ABORTED`. The engine stays usable.
+- `options.onSegment`: receives each finished `Segment` in order, while the rest is still being recognized.
+  The first one usually comes after a few seconds, however long the recording is.
 
 Silence gives an empty `text` and no segments.
 
@@ -68,6 +75,7 @@ to a `Session` when recording has started.
 | `onPartial` | The current draft, a `Segment`. It replaces the previous draft; empty text clears it    |
 | `onFinal`   | A finished `Segment`. It never changes afterwards and is reported exactly once          |
 | `onLevel`   | The loudness of each audio block, 0 to 1, about 23 times a second                       |
+| `onAudio`   | A copy of each audio block and its sample rate, to draw it or keep the recording        |
 | `onError`   | The error that ended the session. The microphone is already released                    |
 | `signal`    | An `AbortSignal`; aborting is the same as `cancel()`, also during the permission prompt |
 
@@ -92,7 +100,7 @@ State:
 | Field        | Meaning                                                                                                       |
 | ------------ | ------------------------------------------------------------------------------------------------------------- |
 | `status`     | `idle`, `loading` (also while the browser asks for permission), `ready`, `recording`, `processing` or `error` |
-| `text`       | Final text so far                                                                                             |
+| `text`       | Final text so far, also while a file is transcribed                                                           |
 | `partial`    | The draft that follows `text`                                                                                 |
 | `segments`   | Final segments so far                                                                                         |
 | `transcript` | The complete `Transcript`, after `stop` or `transcribe`                                                       |
@@ -105,7 +113,7 @@ Methods never reject; failures are in `error`. All of them keep their identity b
 | Method              | Effect                                                                          |
 | ------------------- | ------------------------------------------------------------------------------- |
 | `load()`            | Loads the model. Resolves to whether the engine is ready                        |
-| `start(options?)`   | Records, and loads first if needed. Accepts `onLevel`                           |
+| `start(options?)`   | Records, and loads first if needed. Accepts `onLevel` and `onAudio`             |
 | `stop()`            | Ends recording. Resolves to the `Transcript`                                    |
 | `transcribe(input)` | Recognizes a recording, and loads first if needed. Resolves to the `Transcript` |
 | `cancel()`          | Drops the current operation. A loaded engine stays loaded                       |
@@ -115,6 +123,36 @@ After an error with `recoverable: true`, such as a denied microphone, `status` r
 engine is loaded. After other errors it is `error`; `load()` starts over.
 
 Unmounting releases everything.
+
+## `detectLanguage(input, options?)`
+
+Tells which language is spoken in a recording, so that you can load one matching model. Takes the same input
+as `transcribe`. Resolves to `{ language, confidence }`, or to `undefined` when nobody speaks.
+
+```ts
+const detected = await detectLanguage(file, { languages: ['en', 'fa', 'ar'] });
+```
+
+- `languages`: the codes to choose from. Fewer choices are more reliable. Default: every language of the
+  manifest. One of them is always returned when there is speech, so a low `confidence` (0 to 1) can mean that
+  the real language is not among them.
+- `signal`, `onProgress`, `cache`, `limits`, `manifestUrl`, `wasmUrl` and `workerUrl` work as in
+  [`createTinyASR`](#options).
+
+It listens to at most 30 seconds of speech, from the first minute in which somebody speaks. The first use
+downloads 5.8 MB, of which the recognizers need 1.9 MB too. It runs in a worker of its own, which ends
+afterwards, so it needs no engine and can run beside one.
+
+## `decodeAudio(input, options?)`
+
+Resolves to the mono samples of a recording as `{ samples, sampleRate }`. Pass that to `transcribe` or
+`detectLanguage`, and use the same samples to draw a waveform, without decoding the file twice. Files come out
+at 16 kHz. Accepts `limits` and `signal`. Samples that you pass in are returned as they are, not copied.
+
+## `toWAV(pcm)`
+
+Returns `{ samples, sampleRate }` as a 16-bit mono WAV `Blob`, for example to play or download a recording that
+was collected with `onAudio`.
 
 ## `toSRT(transcript, options?)`, `toVTT(transcript, options?)`
 

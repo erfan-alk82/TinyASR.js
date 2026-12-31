@@ -1,3 +1,5 @@
+import { TinyASRError } from './errors.js';
+
 /** What the current browser offers. Every field is checked on its own. */
 export interface Capabilities {
   /** Transcribing files is possible. */
@@ -51,4 +53,19 @@ export function getCapabilities(): Capabilities {
     cacheStorage: secureContext && typeof caches === 'object',
     secureContext,
   };
+}
+
+/** Throws, naming what is missing, where files cannot be transcribed. */
+export function assertSupported(): void {
+  const { supported, simd, worker, secureContext } = getCapabilities();
+  if (supported) return;
+  const missing = [
+    !secureContext && 'a secure context (HTTPS or localhost)',
+    !worker && 'Web Workers',
+    !simd && 'WebAssembly SIMD',
+  ].filter(Boolean);
+  throw new TinyASRError(
+    'UNSUPPORTED_BROWSER',
+    `Speech recognition needs ${missing.join(', ') || 'DecompressionStream'}`,
+  );
 }

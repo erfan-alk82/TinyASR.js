@@ -15,7 +15,7 @@ import type {
 } from '../types.js';
 
 export type HookOptions = Omit<Options, 'signal' | 'onProgress'>;
-export type StartOptions = Pick<StreamOptions, 'onLevel'>;
+export type StartOptions = Pick<StreamOptions, 'onLevel' | 'onAudio'>;
 
 export interface Snapshot {
   status: Status;
@@ -89,7 +89,7 @@ export class SpeechStore {
     return this.#loading;
   }
 
-  async start(options: HookOptions, { onLevel }: StartOptions = {}): Promise<void> {
+  async start(options: HookOptions, { onLevel, onAudio }: StartOptions = {}): Promise<void> {
     // "loading" also covers the browser's permission prompt.
     const signal = await this.#claim(options, 'loading');
     if (!signal) return;
@@ -97,11 +97,9 @@ export class SpeechStore {
       const session = await engine.startMicrophone({
         signal,
         ...(onLevel && { onLevel }),
+        ...(onAudio && { onAudio }),
         onPartial: ({ text }) => this.#update(signal, { partial: text }),
-        onFinal: (segment) => {
-          const segments = [...this.#snapshot.segments, segment];
-          this.#update(signal, { segments, text: joinSegments(segments), partial: '' });
-        },
+        onFinal: (segment) => this.#append(signal, segment),
         onError: (error) => this.#fail(signal, error),
       });
       if (signal.aborted) return session.cancel();
@@ -125,7 +123,13 @@ export class SpeechStore {
     const signal = await this.#claim(options, 'processing');
     if (!signal) return undefined;
     return this.#guard(signal, async (engine) =>
-      this.#complete(signal, await engine.transcribe(input, { signal })),
+      this.#complete(
+        signal,
+        await engine.transcribe(input, {
+          signal,
+          onSegment: (segment) => this.#append(signal, segment),
+        }),
+      ),
     );
   }
 
@@ -190,6 +194,11 @@ export class SpeechStore {
       this.#fail(signal, error);
       return undefined;
     }
+  }
+
+  #append(signal: AbortSignal, segment: Segment): void {
+    const segments = [...this.#snapshot.segments, segment];
+    this.#update(signal, { segments, text: joinSegments(segments), partial: '' });
   }
 
   #complete(signal: AbortSignal, transcript: Transcript): Transcript | undefined {

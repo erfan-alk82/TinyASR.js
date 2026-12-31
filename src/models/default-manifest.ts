@@ -19,6 +19,12 @@ export const DEFAULT_MANIFEST: ModelManifest = {
     "sha256": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13",
     "compression": "gzip"
   },
+  "languageDetector": {
+    "url": "tinylid.bin.gz",
+    "bytes": 3877996,
+    "sha256": "40237963d6012b31ac8a62a3efe887f0a1a1a07ed6dd99bf0b3e48b739029876",
+    "compression": "gzip"
+  },
   "models": [
     {
       "id": "am",

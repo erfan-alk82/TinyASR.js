@@ -23,11 +23,26 @@ streaming step in these runs was 2.3 s.
 
 Loading an engine took 0.3 to 0.4 s without the download. It used 82 MiB of WebAssembly memory with a model.
 
-Not measured yet: phones, long recordings, Firefox and Safari, and accuracy on a full test set.
+A longer recording, one English sentence repeated for 117 s, took 47 s in the playground in Chromium (RTF 0.40).
+Its first words appeared after 3 to 4 s.
+
+Smaller steps, on the same computer in Node.js:
+
+| Step                                       | Time                                    |
+| ------------------------------------------ | --------------------------------------- |
+| Converting 60 s of audio from 48 kHz       | 0.27 to 0.30 s (0.7 to 0.8 before 0.3)  |
+| Converting 60 s of audio from 44.1 kHz     | 0.23 to 0.31 s (0.8 to 0.95 before 0.3) |
+| Loading the language detector              | 0.14 s                                  |
+| Detecting the language of 4.3 s and 11.2 s | 0.2 s and 0.4 s                         |
+
+Files are converted by the browser's own decoder, so the first two matter for the microphone, `AudioBuffer`s and
+samples.
+
+Not measured yet: phones, Firefox and Safari, and accuracy on a full test set.
 
 ## Measure it yourself
 
-Open the playground (`npm run dev`), transcribe a file, and read the real-time factor under Diagnostics.
+Open the playground (`npm run dev`), transcribe a file, and read the real-time factor under Measurements.
 When you report a result, include the device, browser version, model id and audio duration.
 
 ## Tips

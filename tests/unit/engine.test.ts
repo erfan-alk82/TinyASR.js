@@ -173,6 +173,18 @@ describe('transcribe', () => {
     expect(FakeWorker.last.sent('TRANSCRIBE')[0]!.samples).not.toBe(input.samples);
   });
 
+  test('reports each segment before the whole result', async () => {
+    const asr = await create();
+    const onSegment = vi.fn();
+    const result = asr.transcribe(pcm(), { onSegment });
+    await vi.waitFor(() => expect(FakeWorker.last.sent('TRANSCRIBE')).toHaveLength(1));
+    const { id } = FakeWorker.last.sent('TRANSCRIBE')[0]!;
+    FakeWorker.last.emit({ type: 'FINAL', id, segment });
+    expect(onSegment).toHaveBeenCalledExactlyOnceWith(segment);
+    await answer();
+    await result;
+  });
+
   test('rejects overlapping work and recovers afterwards', async () => {
     const asr = await create();
     const first = asr.transcribe(pcm());
@@ -343,6 +355,16 @@ describe('startMicrophone', () => {
     expect(worker.sent('AUDIO')).toHaveLength(1);
     expect(capture.stop).toHaveBeenCalledOnce();
     await expect(asr.startMicrophone()).resolves.toBeDefined();
+  });
+
+  test('hands out copies of the audio, before it moves to the worker', async () => {
+    const onAudio = vi.fn();
+    const { capture, worker } = await record({ onAudio });
+    capture.speak(0.1);
+    const [samples, sampleRate] = onAudio.mock.calls[0]!;
+    expect(sampleRate).toBe(16_000);
+    expect(samples).toEqual(worker.sent('AUDIO')[0]!.samples);
+    expect(samples).not.toBe(worker.sent('AUDIO')[0]!.samples);
   });
 
   test('cancel releases the microphone and silences later events', async () => {

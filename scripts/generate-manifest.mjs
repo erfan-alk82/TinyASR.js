@@ -63,7 +63,10 @@ async function describeModel({ path, size, lfs }) {
 const index = await (
   await get(`${repository.replace('.co/', '.co/api/models/')}/tree/${revision}/models`)
 ).json();
-const vad = index.find(({ path }) => path === 'models/silero_vad.onnx.gz');
+const describeFile = (name) => {
+  const { size, lfs } = index.find(({ path }) => path === `models/${name}`);
+  return { url: name, bytes: size, sha256: lfs.oid, compression: 'gzip' };
+};
 const models = await Promise.all(
   index.filter(({ path }) => path.endsWith('.tzf.gz')).map(describeModel),
 );
@@ -77,7 +80,8 @@ const manifest = {
   baseUrl,
   // Languages found in several models: the one upstream publishes its benchmark for.
   defaults: { en: 'en-ru-uk', fa: 'fa', bn: 'bn' },
-  vad: { url: 'silero_vad.onnx.gz', bytes: vad.size, sha256: vad.lfs.oid, compression: 'gzip' },
+  vad: describeFile('silero_vad.onnx.gz'),
+  languageDetector: describeFile('tinylid.bin.gz'),
   models,
 };
 

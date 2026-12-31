@@ -22,4 +22,4 @@ const assets = process.argv.slice(2).map((id) => {
   if (!model) throw new Error(`unknown model ${id}`);
   return model.file;
 });
-await Promise.all([manifest.vad, ...assets].map(ensure));
+await Promise.all([manifest.vad, manifest.languageDetector, ...assets].map(ensure));

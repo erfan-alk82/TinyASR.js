@@ -1,18 +1,24 @@
-import { Resampler } from '../audio/resample.js';
+import { ENGINE_SAMPLE_RATE, Resampler } from '../audio/resample.js';
 import { TinyASRError, serializeError, throwIfAborted } from '../errors.js';
 import { loadAsset } from '../models/download.js';
 import type { ModelAsset } from '../models/manifest.js';
 import { joinSegments, toSegment } from '../text.js';
-import type { Segment, Transcript, Word } from '../types.js';
+import type { DetectedLanguage, Segment, Transcript, Word } from '../types.js';
 import { createEngine } from '../wasm/adapter.js';
+import { createDetector } from '../wasm/detector.js';
 import type { Engine, StreamEvent, StreamRecognizer } from '../wasm/adapter.js';
 import { PROTOCOL_VERSION } from './protocol.js';
-import type { Command, InitConfig, WorkerEvent } from './protocol.js';
+import type { Command, DetectConfig, InitConfig, WorkerEvent } from './protocol.js';
 
 /** Audio recognized between two checks for cancellation. */
 const BLOCK_SECONDS = 5;
+/** Audio searched for speech at a time. The detector uses 30 s of speech at most. */
+const DETECT_SAMPLES = 60 * ENGINE_SAMPLE_RATE;
 
-type Job = Extract<Command, { type: 'INIT' | 'TRANSCRIBE' }>;
+type Job = Extract<Command, { type: 'INIT' | 'DETECT' | 'TRANSCRIBE' }>;
+
+const isJob = (command: Command): command is Job =>
+  command.type === 'INIT' || command.type === 'DETECT' || command.type === 'TRANSCRIBE';
 
 interface LiveSession {
   recognizer: StreamRecognizer;
@@ -24,6 +30,13 @@ interface LiveSession {
 
 /** Lets queued messages, such as CANCEL, arrive between blocks of synchronous work. */
 const yieldToMessages = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+function concat(first: Float32Array, second: Float32Array): Float32Array {
+  const all = new Float32Array(first.length + second.length);
+  all.set(first);
+  all.set(second, first.length);
+  return all;
+}
 
 /**
  * The worker's side of the protocol. Commands run strictly one after another; CANCEL alone acts at
@@ -48,7 +61,7 @@ export class InferenceHost {
       this.#queue = this.#queue.then(() => this.#endSession(command.id));
       return this.#queue;
     }
-    if (command.type === 'INIT' || command.type === 'TRANSCRIBE') {
+    if (isJob(command)) {
       this.#cancelled.set(command.id, new AbortController());
     }
     this.#queue = this.#queue.then(async () => {
@@ -86,15 +99,23 @@ export class InferenceHost {
           `The worker script speaks protocol ${PROTOCOL_VERSION}, the page ${command.protocol}`,
         );
       }
+      if (command.type === 'DETECT') {
+        return await this.#detect(command.id, command.config, signal);
+      }
       return await this.#init(command.id, command.config, signal);
     } finally {
       this.#cancelled.delete(command.id);
     }
   }
 
-  async #init(id: number, config: InitConfig, signal: AbortSignal): Promise<void> {
-    const { asr, vad, cache, modelId, language, runtime, wasm } = config;
-    const total = asr.bytes + vad.bytes;
+  /** Loads two files at once and reports their progress as one. */
+  async #loadBoth(
+    id: number,
+    [first, second]: readonly [ModelAsset, ModelAsset],
+    cache: boolean,
+    signal: AbortSignal,
+  ) {
+    const total = first.bytes + second.bytes;
     const received = new Map<string, number>();
     const load = (asset: ModelAsset) =>
       loadAsset(asset, {
@@ -107,8 +128,39 @@ export class InferenceHost {
         },
       });
 
-    const [asrFile, vadFile] = await Promise.all([load(asr), load(vad)]);
+    const files = await Promise.all([load(first), load(second)]);
     this.#post({ type: 'PROGRESS', id, progress: { phase: 'verify', loaded: total, total } });
+    return files;
+  }
+
+  async #detect(id: number, config: DetectConfig, signal: AbortSignal): Promise<void> {
+    const { detector: asset, vad, cache, wasm, languages, samples, sampleRate } = config;
+    const [detectorFile, vadFile] = await this.#loadBoth(id, [asset, vad], cache, signal);
+    const detector = await createDetector({
+      wasm,
+      detector: detectorFile.bytes,
+      vad: vadFile.bytes,
+    });
+    try {
+      throwIfAborted(signal);
+      const resampler = new Resampler(sampleRate);
+      const audio = concat(resampler.push(samples), resampler.flush());
+      // The first minute in which somebody speaks decides.
+      let detected: DetectedLanguage | null = null;
+      for (let from = 0; from < audio.length && !detected; from += DETECT_SAMPLES) {
+        detected = detector.detect(audio.subarray(from, from + DETECT_SAMPLES), languages);
+        await yieldToMessages();
+        throwIfAborted(signal);
+      }
+      this.#post({ type: 'DETECTED', id, detected });
+    } finally {
+      detector.free();
+    }
+  }
+
+  async #init(id: number, config: InitConfig, signal: AbortSignal): Promise<void> {
+    const { asr, vad, cache, modelId, language, runtime, wasm } = config;
+    const [asrFile, vadFile] = await this.#loadBoth(id, [asr, vad], cache, signal);
     this.#post({ type: 'PROGRESS', id, progress: { phase: 'initialize', loaded: 0, total: 1 } });
     this.#engine = await createEngine({ wasm, asr: asrFile.bytes, vad: vadFile.bytes });
     this.#language = language;
@@ -145,7 +197,10 @@ export class InferenceHost {
         await yieldToMessages();
         throwIfAborted(signal);
         if (!words) return;
-        if (words.length) segments.push(toSegment(String(segments.length), words));
+        if (!words.length) continue;
+        const segment = toSegment(String(segments.length), words);
+        segments.push(segment);
+        this.#post({ type: 'FINAL', id, segment });
       }
     };
 

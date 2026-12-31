@@ -89,6 +89,27 @@ describe('useTinyASR', () => {
     expect(result.current).toMatchObject({ status: 'ready', text: 'سلام', transcript });
   });
 
+  test('shows the segments of a file while the rest is being recognized', async () => {
+    const { result } = render();
+    let finish: (value: Transcript) => void = () => undefined;
+    fake.engine.transcribe.mockImplementationOnce(
+      () => new Promise((resolve) => (finish = resolve)),
+    );
+    await act(async () => void result.current.transcribe(new Blob(['x'])));
+    act(() => fake.engine.transcribe.mock.calls[0]![1]!.onSegment!(segments[0]!));
+    expect(result.current).toMatchObject({ status: 'processing', text: 'سلام', segments });
+    expect(result.current.transcript).toBeUndefined();
+    await act(async () => finish(transcript));
+    expect(result.current).toMatchObject({ status: 'ready', segments, transcript });
+  });
+
+  test('passes microphone audio on', async () => {
+    const { result } = render();
+    const onAudio = vi.fn();
+    await act(() => result.current.start({ onAudio }));
+    expect(fake.stream().onAudio).toBe(onAudio);
+  });
+
   test('a denied microphone keeps the engine; a crash does not', async () => {
     const { result } = render();
     fake.engine.startMicrophone.mockRejectedValueOnce(

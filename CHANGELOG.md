@@ -5,6 +5,27 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and 
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-31
+
+### Added
+
+- `detectLanguage` tells which language is spoken in a recording. It needs a 4 MB model of its own.
+- `transcribe` has `onSegment`, which reports finished sentences while the rest of a file is being recognized. The
+  React hook fills `text` and `segments` in the same way.
+- `startMicrophone` and the hook's `start` have `onAudio`, for drawing or keeping the recording.
+- `decodeAudio` and `toWAV`, to use the same audio for recognition, waveforms and playback.
+- Manifests can name a `languageDetector`. It is optional.
+
+### Changed
+
+- Converting audio to 16 kHz takes about a third of the time.
+- The playground is new. Every word appears under its own sound and can be played, and recordings, language
+  detection, earlier results and editing are in one place.
+
+### Upgrading
+
+- If you host `worker.js` yourself, replace it with the one from this version. An older one is refused.
+
 ## [0.2.0] - 2026-12-31
 
 ### Changed
@@ -27,6 +48,7 @@ The first release, on GitHub only.
 - `getCapabilities`, `listModels` and `clearModelCache`.
 - A playground that works offline, and examples for plain JavaScript, React and Next.js.
 
-[Unreleased]: https://github.com/erfan-alk82/TinyASR.js/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/erfan-alk82/TinyASR.js/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/erfan-alk82/TinyASR.js/releases/tag/v0.3.0
 [0.2.0]: https://github.com/erfan-alk82/TinyASR.js/releases/tag/v0.2.0
 [0.1.1]: https://github.com/erfan-alk82/TinyASR.js/releases/tag/v0.1.1

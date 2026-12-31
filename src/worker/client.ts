@@ -1,11 +1,17 @@
 import { TinyASRError, aborted, toTinyASRError } from '../errors.js';
-import type { EngineInfo, Progress, Segment, Transcript } from '../types.js';
+import type { DetectedLanguage, EngineInfo, Progress, Segment, Transcript } from '../types.js';
 import { PROTOCOL_VERSION } from './protocol.js';
-import type { Command, InitConfig, WorkerEvent } from './protocol.js';
+import type { Command, DetectConfig, InitConfig, WorkerEvent } from './protocol.js';
 
 interface JobHandlers {
   onEvent: (event: WorkerEvent) => void;
   onFailure: (error: TinyASRError) => void;
+}
+
+export interface RequestOptions {
+  onProgress?: ((progress: Progress) => void) | undefined;
+  onSegment?: ((segment: Segment) => void) | undefined;
+  signal?: AbortSignal | undefined;
 }
 
 export interface LiveHandlers {
@@ -46,28 +52,31 @@ export class WorkerClient {
     return this.#failure;
   }
 
-  init(config: InitConfig, onProgress?: (p: Progress) => void, signal?: AbortSignal) {
+  init(config: InitConfig, options: RequestOptions = {}) {
     return this.#request<EngineInfo>(
       (id) => ({ type: 'INIT', id, protocol: PROTOCOL_VERSION, config }),
       [config.wasm],
       (event) => (event.type === 'READY' ? event.info : undefined),
-      onProgress,
-      signal,
+      options,
     );
   }
 
-  transcribe(
-    samples: Float32Array<ArrayBuffer>,
-    sampleRate: number,
-    onProgress?: (p: Progress) => void,
-    signal?: AbortSignal,
-  ) {
+  /** Resolves to null when nobody speaks. */
+  detect(config: DetectConfig, options: RequestOptions = {}) {
+    return this.#request<DetectedLanguage | null>(
+      (id) => ({ type: 'DETECT', id, protocol: PROTOCOL_VERSION, config }),
+      [config.wasm, config.samples.buffer],
+      (event) => (event.type === 'DETECTED' ? event.detected : undefined),
+      options,
+    );
+  }
+
+  transcribe(samples: Float32Array<ArrayBuffer>, sampleRate: number, options: RequestOptions = {}) {
     return this.#request<Transcript>(
       (id) => ({ type: 'TRANSCRIBE', id, samples, sampleRate }),
       [samples.buffer],
       (event) => (event.type === 'RESULT' ? event.transcript : undefined),
-      onProgress,
-      signal,
+      options,
     );
   }
 
@@ -122,8 +131,7 @@ export class WorkerClient {
     command: (id: number) => Command,
     transfer: Transferable[],
     read: (event: WorkerEvent) => T | undefined,
-    onProgress?: (progress: Progress) => void,
-    signal?: AbortSignal,
+    { onProgress, onSegment, signal }: RequestOptions,
   ): Promise<T> {
     if (this.#failure) return Promise.reject(this.#failure);
     if (signal?.aborted) return Promise.reject(aborted());
@@ -143,6 +151,7 @@ export class WorkerClient {
       this.#jobs.set(id, {
         onEvent: (event) => {
           if (event.type === 'PROGRESS') return onProgress?.(event.progress);
+          if (event.type === 'FINAL') return onSegment?.(event.segment);
           const value = read(event);
           if (value === undefined) return;
           finish();

@@ -11,13 +11,15 @@ TinyASR.js is a TypeScript SDK and React hook for [TinyASR](https://github.com/d
 small speech recognizer compiled to WebAssembly. There is no server, API key or per-minute fee.
 
 - **Private.** Recognition runs in a Web Worker on the device. Nothing is uploaded or logged.
-- **Files and live microphone**, with drafts while the user speaks.
+- **Files and live microphone.** Drafts appear while the user speaks, and the text of a long file sentence by
+  sentence.
 - **75 languages**, including English and Persian. Each model is a 30–40 MB download.
+- **Language detection**, so an app can ask for the right model.
 - **Offline** after the first use. Models are checksum-verified and cached.
-- **Word timestamps**, with SRT and VTT subtitle export.
+- **Word timestamps**, with SRT and VTT subtitle export, and the audio itself to draw or play.
 - **No bundler setup.** The worker and the WebAssembly engine are part of the package.
 
-> **Status: experimental (0.2).** The API may still change. See [what is tested](#browser-support).
+> **Status: experimental (0.3).** The API may still change. See [what is tested](#browser-support).
 
 ## Install
 
@@ -83,6 +85,25 @@ export function Dictation() {
 Nothing is downloaded, and no permission is requested, until `load`, `start` or `transcribe` is
 called. The hook works with server-side rendering and StrictMode.
 
+### Long files
+
+```ts
+const { text } = await asr.transcribe(file, {
+  onSegment: (segment) => append(segment.text), // while the rest is still being recognized
+});
+```
+
+### Unknown language
+
+```ts
+import { createTinyASR, detectLanguage } from 'tinyasr-react';
+
+const detected = await detectLanguage(file); // { language: 'fa', confidence: 0.94 }
+if (detected) await createTinyASR({ language: detected.language });
+```
+
+This downloads a detection model of 4 MB instead of trying recognizers of 30 MB each.
+
 ### Subtitles
 
 ```ts
@@ -121,7 +142,7 @@ Real phones and Safari itself have not been tested yet. Reports are welcome.
 
 ## Limits
 
-- One language per engine. The language is not detected automatically.
+- One language per engine. `detectLanguage` can choose it for a recording, but not during live speech.
 - One recognition at a time per engine. Another call rejects with `BUSY`.
 - Files up to 50 MiB and 10 minutes by default; [`limits`](docs/api.md#options) changes that. The
   browser decides which audio formats work. WAV and MP3 are safe choices.

@@ -23,19 +23,32 @@ TinyASR.js is licensed under [Apache-2.0](LICENSE). It includes or downloads the
   [YODAS v3](https://huggingface.co/datasets/espnet/yodas3) (ESPnet, CC BY 3.0), a collection of Creative
   Commons-licensed YouTube audio. See the dataset card for the attribution of its sources
 
+### TinyLID language detection model
+
+- Source: the same repository and revision as the TinyASR models, file `tinylid.bin.gz`
+- License: Apache-2.0
+
 ### Silero VAD
 
 - Source: <https://github.com/snakers4/silero-vad>, distributed with the TinyASR models as
   `silero_vad.onnx.gz`
 - License: MIT, by the Silero Team
 
-## In this repository only
+## In this repository and the playground only
 
 ### FLEURS speech recordings
 
 - Source: <https://huggingface.co/datasets/google/fleurs> (Conneau et al., 2022)
 - License: CC BY 4.0
-- Files and changes: see [`tests/fixtures/README.md`](tests/fixtures/README.md)
+- Files and changes: see [`tests/fixtures/README.md`](tests/fixtures/README.md). The playground plays them as
+  examples
+
+### Fonts of the playground
+
+- [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next) and
+  [Vazirmatn](https://github.com/rastikerdar/vazirmatn), from the npm packages of
+  [Fontsource](https://fontsource.org)
+- License: SIL Open Font License 1.1
 
 ## No affiliation
 

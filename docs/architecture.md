@@ -17,13 +17,14 @@ worker, so the page stays responsive.
 | Path                                                  | Responsibility                                           |
 | ----------------------------------------------------- | -------------------------------------------------------- |
 | [`src/engine.ts`](../src/engine.ts)                   | `createTinyASR`, one job at a time, disposal             |
+| [`src/detect.ts`](../src/detect.ts)                   | `detectLanguage`, in a worker of its own                 |
 | [`src/session.ts`](../src/session.ts)                 | A live recording: queue limit, stop, cancel, failure     |
 | [`src/audio`](../src/audio)                           | Decoding, capture, the worklet, the resampler            |
 | [`src/worker/protocol.ts`](../src/worker/protocol.ts) | The messages between page and worker                     |
 | [`src/worker/client.ts`](../src/worker/client.ts)     | The page's side: matches events to jobs                  |
 | [`src/worker/host.ts`](../src/worker/host.ts)         | The worker's side: loading, transcription, live sessions |
 | [`src/models`](../src/models)                         | Manifest validation, verified downloads, the cache       |
-| [`src/wasm/adapter.ts`](../src/wasm/adapter.ts)       | The only code that touches WebAssembly memory            |
+| [`src/wasm`](../src/wasm)                             | The only code that touches WebAssembly memory            |
 | [`src/export`](../src/export)                         | Subtitles                                                |
 | [`src/react`](../src/react)                           | A state store without React, and a thin hook             |
 | [`vendor/tinyasr`](../vendor/tinyasr)                 | The pinned engine binaries, their checksums and license  |
@@ -62,6 +63,9 @@ few seconds. The worker is terminated only after a crash or by `dispose()`.
 **Ten seconds of queue.** The original plan was two. On a computer that recognizes faster than real time, a
 single step at the end of a sentence already took 2.3 seconds, so two would have stopped healthy sessions.
 
+**Language detection has its own worker.** Detection comes before the choice of a model, so before there is an
+engine. A worker that ends afterwards also gives its memory back, which WebAssembly cannot do otherwise.
+
 **The cache is keyed by checksum.** The same model from another host is not downloaded twice, and a
 damaged entry is noticed, deleted and downloaded again. The Web Locks API makes tabs share a download.
 
@@ -93,5 +97,4 @@ The [original specification](specification.md) was written before the engine was
 | Timestamps and SRT/VTT in v0.2                | Included                                       | The engine provides times                                                     |
 | VitePress site, Changesets                    | Markdown and a hand-written changelog          | Enough for one package; can be added later                                    |
 
-Not implemented yet: the paragraph model, language detection, multithreading, incremental decoding of long
-files.
+Not implemented yet: the paragraph model, multithreading, incremental decoding of long files.

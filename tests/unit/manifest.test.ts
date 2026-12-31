@@ -4,6 +4,7 @@ import {
   ENGINE_ABI,
   loadManifest,
   parseManifest,
+  resolveDetector,
   resolveModel,
 } from '../../src/models/manifest.js';
 
@@ -69,6 +70,22 @@ describe('resolveModel', () => {
     ['en', 'nope', /Unknown model/],
   ])('rejects language "%s" with model %s', (language, model, message) => {
     expect(() => resolveModel(DEFAULT_MANIFEST, language, model)).toThrow(message);
+  });
+});
+
+describe('resolveDetector', () => {
+  test('gives the files and every language once', () => {
+    const { detector, vad, languages } = resolveDetector(DEFAULT_MANIFEST);
+    expect(detector.url).toBe(`${DEFAULT_MANIFEST.baseUrl}tinylid.bin.gz`);
+    expect(vad.url).toBe(`${DEFAULT_MANIFEST.baseUrl}silero_vad.onnx.gz`);
+    expect(languages).toContain('fa');
+    expect(new Set(languages).size).toBe(languages.length);
+  });
+
+  test('is optional in a manifest, but validated and needed for detection', () => {
+    expect(() => resolveDetector(parseManifest(valid))).toThrow(/no language detector/);
+    const languageDetector = { ...asset, sha256: 'x' };
+    expect(() => parseManifest({ ...valid, languageDetector })).toThrow(/languageDetector.sha256/);
   });
 });
 

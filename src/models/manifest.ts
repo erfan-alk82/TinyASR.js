@@ -34,6 +34,8 @@ export interface ModelManifest {
   defaults: Readonly<Record<string, string>>;
   /** Silero voice activity detection, needed by every model. */
   vad: ModelAsset;
+  /** Language detection. Without it `detectLanguage` is not available. */
+  languageDetector?: ModelAsset;
   models: readonly ModelEntry[];
 }
 
@@ -101,6 +103,9 @@ export function parseManifest(value: unknown): ModelManifest {
       Object.entries(defaults).filter((e): e is [string, string] => typeof e[1] === 'string'),
     ),
     vad: parseAsset(value.vad, 'vad'),
+    ...(value.languageDetector !== undefined && {
+      languageDetector: parseAsset(value.languageDetector, 'languageDetector'),
+    }),
     models: value.models.map(parseModel),
   };
 }
@@ -143,6 +148,18 @@ export async function loadManifest(url?: string, signal?: AbortSignal): Promise<
   }
   const manifest = parseManifest(body);
   return { ...manifest, baseUrl: new URL(manifest.baseUrl ?? '.', href).href };
+}
+
+/** The files for language detection, and every language the manifest has a model for. */
+export function resolveDetector({ languageDetector, vad, baseUrl, models }: ModelManifest) {
+  if (!languageDetector) {
+    throw new TinyASRError('INVALID_ARGUMENT', 'The manifest has no language detector');
+  }
+  return {
+    detector: absolute(languageDetector, baseUrl),
+    vad: absolute(vad, baseUrl),
+    languages: [...new Set(models.flatMap((model) => model.languages))],
+  };
 }
 
 /** Ignores case, and the underscore that one upstream code (`sr_latn`) has for a hyphen. */

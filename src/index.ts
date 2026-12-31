@@ -1,4 +1,7 @@
 export { createTinyASR } from './engine.js';
+export { detectLanguage } from './detect.js';
+export { decodeAudio, toWAV } from './audio/index.js';
+export type { DecodeOptions } from './audio/index.js';
 export { getCapabilities } from './capabilities.js';
 export type { Capabilities } from './capabilities.js';
 export { TinyASRError } from './errors.js';
@@ -10,6 +13,8 @@ export { listModels } from './models/list.js';
 export type { ListModelsOptions, ModelInfo } from './models/list.js';
 export type { ModelAsset, ModelEntry, ModelManifest } from './models/manifest.js';
 export type {
+  DetectOptions,
+  DetectedLanguage,
   EngineInfo,
   Limits,
   Options,

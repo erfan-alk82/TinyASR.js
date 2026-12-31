@@ -6,8 +6,9 @@ import type { InitConfig, WorkerEvent } from '../../src/worker/protocol.js';
 import { makeAsset } from '../helpers.js';
 
 // MOCK engine: no recognition happens here. tests/integration uses the real one.
-const mocks = vi.hoisted(() => ({ createEngine: vi.fn() }));
-vi.mock('../../src/wasm/adapter.js', () => mocks);
+const mocks = vi.hoisted(() => ({ createEngine: vi.fn(), createDetector: vi.fn() }));
+vi.mock('../../src/wasm/adapter.js', () => ({ createEngine: mocks.createEngine }));
+vi.mock('../../src/wasm/detector.js', () => ({ createDetector: mocks.createDetector }));
 
 const asr = makeAsset('asr', 'asr');
 const vad = makeAsset('vad', 'vad');
@@ -116,6 +117,10 @@ describe('transcription', () => {
       ['0', 0],
       ['1', 6],
     ]);
+    // Each segment is also sent on its own, before the whole result.
+    expect(ofType('FINAL').map(({ id, segment }) => [id, segment])).toEqual(
+      transcript.segments.map((segment) => [2, segment]),
+    );
     expect(file.push.mock.calls.map(([samples]) => samples.length)).toEqual([80_000, 48_000, 0]);
     expect(file.free).toHaveBeenCalledOnce();
   });
@@ -133,6 +138,70 @@ describe('transcription', () => {
     expect(ofType('ERROR')[0]!.error.code).toBe('ABORTED');
     expect(file.push).toHaveBeenCalledOnce();
     expect(file.free).toHaveBeenCalledOnce();
+  });
+});
+
+describe('language detection', () => {
+  const detected = { language: 'fa', confidence: 0.9 };
+  function setupDetector() {
+    const context = setup();
+    const detector = { detect: vi.fn(() => detected as typeof detected | null), free: vi.fn() };
+    mocks.createDetector.mockResolvedValue(detector);
+    const detect = (
+      protocol = PROTOCOL_VERSION,
+      samples = new Float32Array(48_000),
+      sampleRate = 48_000,
+    ) =>
+      context.host.handle({
+        type: 'DETECT',
+        id: 3,
+        protocol,
+        config: {
+          detector: asr.asset,
+          vad: vad.asset,
+          cache: false,
+          wasm: new ArrayBuffer(0),
+          languages: ['en', 'fa'],
+          samples,
+          sampleRate,
+        },
+      });
+    return { ...context, detector, detect };
+  }
+
+  test('works without an engine, on audio at the engine rate', async () => {
+    const { detector, detect, ofType } = setupDetector();
+    await detect();
+    expect(ofType('DETECTED')).toEqual([{ type: 'DETECTED', id: 3, detected }]);
+    const [samples, languages] = detector.detect.mock.calls[0]! as unknown as [
+      Float32Array,
+      string[],
+    ];
+    expect(samples).toHaveLength(16_000);
+    expect(languages).toEqual(['en', 'fa']);
+    expect(detector.free).toHaveBeenCalledOnce();
+  });
+
+  test('goes on to the next minute until somebody speaks', async () => {
+    const { detector, detect, ofType } = setupDetector();
+    detector.detect.mockReturnValueOnce(null);
+    await detect(PROTOCOL_VERSION, new Float32Array(150 * 16_000), 16_000);
+    expect(detector.detect).toHaveBeenCalledTimes(2);
+    expect(ofType('DETECTED')[0]!.detected).toEqual(detected);
+  });
+
+  test('frees the detector when it fails, and refuses another protocol version', async () => {
+    const { detector, detect, ofType } = setupDetector();
+    detector.detect.mockImplementationOnce(() => {
+      throw new Error('trap');
+    });
+    await detect();
+    expect(detector.free).toHaveBeenCalledOnce();
+    await detect(PROTOCOL_VERSION + 1);
+    expect(ofType('ERROR').map(({ error }) => error.message)).toEqual([
+      'trap',
+      expect.stringMatching(/protocol/),
+    ]);
   });
 });
 

@@ -18,7 +18,10 @@ function decodeBase64(text: string): ArrayBuffer {
  * Fetches the engine binary at `wasmUrl`, or decodes the fastest embedded one this browser runs.
  * Embedding it as a lazily loaded module works in every bundler without configuration.
  */
-export async function loadWasm({ wasmUrl, signal }: Options): Promise<RuntimeAssets> {
+export async function loadWasm({
+  wasmUrl,
+  signal,
+}: Pick<Options, 'wasmUrl' | 'signal'>): Promise<RuntimeAssets> {
   if (wasmUrl !== undefined) {
     try {
       const response = await fetch(wasmUrl, { signal: signal ?? null });

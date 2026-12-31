@@ -9,8 +9,11 @@ import type { WorkerClient } from './worker/client.js';
  */
 export const MAX_QUEUE_SECONDS = 10;
 
-const rms = (samples: Float32Array): number =>
-  Math.sqrt(samples.reduce((sum, value) => sum + value * value, 0) / samples.length);
+function rms(samples: Float32Array): number {
+  let sum = 0;
+  for (const value of samples) sum += value * value;
+  return Math.sqrt(sum / samples.length);
+}
 
 /** Connects an open microphone to the worker. `onEnd` runs once, however the session ends. */
 export function startSession(
@@ -65,6 +68,8 @@ export function startSession(
     onSamples: (samples) => {
       if (state === 'ended') return;
       options.onLevel?.(rms(samples));
+      // A copy, because sending moves the block to the worker.
+      options.onAudio?.(samples.slice(), capture.sampleRate);
       queuedSamples += samples.length;
       // Losing speech silently would be worse than stopping.
       if (queuedSamples > MAX_QUEUE_SECONDS * capture.sampleRate) {

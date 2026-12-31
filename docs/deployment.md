@@ -51,7 +51,8 @@ Self-hosted scripts must come from the same version of the package. A different 
    the manifest. Entries in `defaults` must name models you kept.
 3. Download those files and `silero_vad.onnx.gz` from the original `baseUrl` and put them next to the
    manifest.
-4. Pass the manifest:
+4. For `detectLanguage`, download `tinylid.bin.gz` too. Otherwise remove `languageDetector` from the manifest.
+5. Pass the manifest:
 
 ```ts
 await createTinyASR({ language: 'fa', manifestUrl: '/models/manifest.json' });

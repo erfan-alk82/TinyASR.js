@@ -71,6 +71,23 @@ export interface Options {
 
 export interface TranscribeOptions {
   signal?: AbortSignal;
+  /** Each finished segment, in order, while the rest of the recording is still being recognized. */
+  onSegment?: (segment: Segment) => void;
+}
+
+export interface DetectOptions extends Pick<
+  Options,
+  'manifestUrl' | 'wasmUrl' | 'workerUrl' | 'cache' | 'limits' | 'signal' | 'onProgress'
+> {
+  /** The language codes to choose from. Default: every language of the manifest. */
+  languages?: readonly string[];
+}
+
+export interface DetectedLanguage {
+  /** One of the given codes, ready to use as `language`. */
+  language: string;
+  /** Probability among the given codes, 0 to 1. Low when the speech is in none of them. */
+  confidence: number;
 }
 
 export interface StreamOptions {
@@ -82,6 +99,8 @@ export interface StreamOptions {
   onError?: (error: Error) => void;
   /** Loudness of each captured block (RMS, 0 to 1), for a level meter. */
   onLevel?: (level: number) => void;
+  /** A copy of each captured block of mono samples, to draw or to keep the recording. */
+  onAudio?: (samples: Float32Array, sampleRate: number) => void;
   /** Cancels the session. */
   signal?: AbortSignal;
 }

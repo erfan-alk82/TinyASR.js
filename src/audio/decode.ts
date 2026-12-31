@@ -85,12 +85,19 @@ const isPCM = (input: unknown): input is PCM =>
 const isAudioBuffer = (input: unknown): input is AudioBuffer =>
   typeof AudioBuffer === 'function' && input instanceof AudioBuffer;
 
-function assertValid({ samples, sampleRate }: PCM): void {
+/** NaN and infinities survive multiplication by zero as NaN, so one sum shows them all. */
+function isFinite(samples: Float32Array): boolean {
+  let sum = 0;
+  for (let i = 0; i < samples.length; i++) sum += samples[i]! * 0;
+  return sum === 0;
+}
+
+export function assertValid({ samples, sampleRate }: PCM): void {
   if (!isSupportedSampleRate(sampleRate)) {
     throw new TinyASRError('INVALID_ARGUMENT', `Unsupported sample rate: ${sampleRate}`);
   }
   if (samples.length === 0) throw new TinyASRError('INVALID_ARGUMENT', 'The audio is empty');
-  if (!samples.every(Number.isFinite)) {
+  if (!isFinite(samples)) {
     throw new TinyASRError('INVALID_ARGUMENT', 'The audio contains NaN or infinite samples');
   }
 }
