@@ -81,17 +81,17 @@ skipped where the API is missing, and WebKit recognizes raw samples instead.
 
 The [original specification](specification.md) was written before the engine was examined.
 
-| Specification                                 | Implementation                              | Reason                                                                        |
-| --------------------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------- |
-| Packages `tinyasr-js` and `@tinyasr-js/react` | One package with a `tinyasr-js/react` entry | Installs directly from GitHub, which npm cannot do for part of a monorepo     |
-| pnpm workspace                                | npm                                         | With one package there is no workspace; npm uses the lockfile in Git installs |
-| Rust bridge in `crates/`                      | Upstream's own WebAssembly interface        | It already exports everything needed                                          |
-| Upstream as a Git submodule                   | Pinned, checksummed binaries                | The upstream repository holds over 1 GB of models                             |
-| Metadata in IndexedDB                         | None                                        | The checksum key is all that is needed                                        |
-| Live queue of 2 s                             | 10 s                                        | See above                                                                     |
-| Cancellation timeout                          | Immediate return                            | See above                                                                     |
-| Timestamps and SRT/VTT in v0.2                | Included                                    | The engine provides times                                                     |
-| VitePress site, Changesets                    | Markdown and a hand-written changelog       | Enough for one package; can be added later                                    |
+| Specification                                 | Implementation                                 | Reason                                                                        |
+| --------------------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------- |
+| Packages `tinyasr-js` and `@tinyasr-js/react` | One package with a `tinyasr-react/react` entry | One version to install; `tinyasr-js` on npm is another project                |
+| pnpm workspace                                | npm                                            | With one package there is no workspace; npm uses the lockfile in Git installs |
+| Rust bridge in `crates/`                      | Upstream's own WebAssembly interface           | It already exports everything needed                                          |
+| Upstream as a Git submodule                   | Pinned, checksummed binaries                   | The upstream repository holds over 1 GB of models                             |
+| Metadata in IndexedDB                         | None                                           | The checksum key is all that is needed                                        |
+| Live queue of 2 s                             | 10 s                                           | See above                                                                     |
+| Cancellation timeout                          | Immediate return                               | See above                                                                     |
+| Timestamps and SRT/VTT in v0.2                | Included                                       | The engine provides times                                                     |
+| VitePress site, Changesets                    | Markdown and a hand-written changelog          | Enough for one package; can be added later                                    |
 
 Not implemented yet: the paragraph model, language detection, multithreading, incremental decoding of long
-files, and publication on npm.
+files.

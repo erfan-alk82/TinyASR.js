@@ -15,30 +15,24 @@ small speech recognizer compiled to WebAssembly. There is no server, API key or 
 - **Word timestamps**, with SRT and VTT subtitle export.
 - **No bundler setup.** The worker and the WebAssembly engine are part of the package.
 
-> **Status: experimental (0.1).** The API may still change. See [what is tested](#browser-support).
+> **Status: experimental (0.2).** The API may still change. See [what is tested](#browser-support).
 
 ## Install
 
-Every [release](https://github.com/erfan-alk82/TinyASR.js/releases) has a ready-built package file:
-
 ```sh
-npm install --allow-remote=root https://github.com/erfan-alk82/TinyASR.js/releases/download/v0.1.1/tinyasr-js-0.1.1.tgz
+npm install tinyasr-react
 ```
 
-npm 12 refuses packages from a URL by default, which is what `--allow-remote=root` is for. So that later
-runs of `npm install` and `npm ci` work too, add `allow-remote=root` to your project's `.npmrc`.
+It works with and without React. React is needed only for the hook in `tinyasr-react/react`.
 
-This project is not on npm yet. The npm package named `tinyasr-js` is a
-[different project](https://github.com/yb/tinyasr-js) with another API, so `npm install tinyasr-js` does not
-install this one.
+Every [release](https://github.com/erfan-alk82/TinyASR.js/releases) also has the same package file attached.
 
-To try an unreleased commit, install `github:erfan-alk82/TinyASR.js#<commit>` with `--allow-git=root`. npm
-then builds the package, which needs Node.js 22 or newer and takes a few minutes.
+The npm package `tinyasr-js` is a [different project](https://github.com/yb/tinyasr-js) with another API.
 
 ## Quick start
 
 ```ts
-import { createTinyASR } from 'tinyasr-js';
+import { createTinyASR } from 'tinyasr-react';
 
 const asr = await createTinyASR({
   language: 'fa',
@@ -65,7 +59,7 @@ const transcript = await session.stop();
 ### React
 
 ```tsx
-import { useTinyASR } from 'tinyasr-js/react';
+import { useTinyASR } from 'tinyasr-react/react';
 
 export function Dictation() {
   const asr = useTinyASR({ language: 'fa' });
@@ -90,7 +84,7 @@ called. The hook works with server-side rendering and StrictMode.
 ### Subtitles
 
 ```ts
-import { toSRT, toVTT } from 'tinyasr-js';
+import { toSRT, toVTT } from 'tinyasr-react';
 
 const srt = toSRT(await asr.transcribe(file));
 ```

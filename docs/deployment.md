@@ -32,12 +32,12 @@ media-src blob:;
 To drop `blob:` from `script-src`, host the microphone script and pass its URL:
 
 ```ts
-import workletUrl from 'tinyasr-js/assets/pcm.worklet.js?url'; // Vite; other bundlers differ
+import workletUrl from 'tinyasr-react/assets/pcm.worklet.js?url'; // Vite; other bundlers differ
 
 await createTinyASR({ language: 'en', workletUrl });
 ```
 
-`tinyasr-js/assets/worker.js` can be hosted the same way with `workerUrl`. Think twice before you do: a
+`tinyasr-react/assets/worker.js` can be hosted the same way with `workerUrl`. Think twice before you do: a
 `blob:` worker inherits the page's policy, but a hosted worker follows only the
 `Content-Security-Policy` header of its own response. Send that header with it, or the worker may connect
 anywhere.
@@ -46,7 +46,7 @@ Self-hosted scripts must come from the same version of the package. A different 
 
 ## Host the models yourself
 
-1. Copy `node_modules/tinyasr-js/dist/assets/manifest.json` to your server.
+1. Copy `node_modules/tinyasr-react/dist/assets/manifest.json` to your server.
 2. Keep the entries you need in `models`, and remove `baseUrl`. URLs then resolve against the location of
    the manifest. Entries in `defaults` must name models you kept.
 3. Download those files and `silero_vad.onnx.gz` from the original `baseUrl` and put them next to the
@@ -80,6 +80,6 @@ Private windows forget the models: Safari's may do so as soon as an engine is di
 
 ## Next.js and other server-side rendering
 
-Importing `tinyasr-js` and `tinyasr-js/react` on a server is safe. Call `createTinyASR` only in the
+Importing `tinyasr-react` and `tinyasr-react/react` on a server is safe. Call `createTinyASR` only in the
 browser, from an event handler or effect. In the App Router, put the component that uses the hook in a
 file with `'use client'`. See [`examples/nextjs`](../examples/nextjs).

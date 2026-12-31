@@ -1,5 +1,5 @@
-import type { ModelInfo } from 'tinyasr-js';
-import type { UseTinyASR } from 'tinyasr-js/react';
+import type { ModelInfo } from 'tinyasr-react';
+import type { UseTinyASR } from 'tinyasr-react/react';
 import { formatMegabytes, languageName } from '../format';
 
 interface Props {

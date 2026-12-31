@@ -1,4 +1,4 @@
-import workletUrl from 'tinyasr-js/assets/pcm.worklet.js?url';
+import workletUrl from 'tinyasr-react/assets/pcm.worklet.js?url';
 
 export const REPOSITORY = 'https://github.com/erfan-alk82/TinyASR.js';
 

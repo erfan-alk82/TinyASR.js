@@ -9,8 +9,8 @@ import {
   toSRT,
   toVTT,
   TinyASRError,
-} from 'tinyasr-js';
-import { useTinyASR } from 'tinyasr-js/react';
+} from 'tinyasr-react';
+import { useTinyASR } from 'tinyasr-react/react';
 ```
 
 - [`createTinyASR`](#createtinyasroptions)

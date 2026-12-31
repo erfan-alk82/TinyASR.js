@@ -1,4 +1,4 @@
-import { createTinyASR } from 'tinyasr-js';
+import { createTinyASR } from 'tinyasr-react';
 
 const $ = (id) => document.getElementById(id);
 // Optional: <body data-manifest="/models/manifest.json"> uses models from your own server.
