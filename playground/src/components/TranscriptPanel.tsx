@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { toSRT, toVTT } from 'tinyasr-js';
-import type { Transcript } from 'tinyasr-js';
-import type { UseTinyASR } from 'tinyasr-js/react';
+import { toSRT, toVTT } from 'tinyasr-react';
+import type { Transcript } from 'tinyasr-react';
+import type { UseTinyASR } from 'tinyasr-react/react';
 
 function download(name: string, content: string, type: string): void {
   const url = URL.createObjectURL(new Blob([content], { type }));

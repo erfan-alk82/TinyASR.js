@@ -1,4 +1,4 @@
-import { useTinyASR } from 'tinyasr-js/react';
+import { useTinyASR } from 'tinyasr-react/react';
 
 const BUSY = ['loading', 'recording', 'processing'];
 

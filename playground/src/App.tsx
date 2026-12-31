@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { clearModelCache, getCapabilities, listModels } from 'tinyasr-js';
-import type { ModelInfo } from 'tinyasr-js';
-import { useTinyASR } from 'tinyasr-js/react';
+import { clearModelCache, getCapabilities, listModels } from 'tinyasr-react';
+import type { ModelInfo } from 'tinyasr-react';
+import { useTinyASR } from 'tinyasr-react/react';
 import { CodePanel } from './components/CodePanel';
 import { Diagnostics } from './components/Diagnostics';
 import { Header } from './components/Header';

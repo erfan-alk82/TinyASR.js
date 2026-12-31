@@ -4,12 +4,12 @@ const optionsFor = (language: string, modelId?: string) =>
   `{ language: '${language}'${modelId ? `, model: '${modelId}'` : ''} }`;
 
 const SNIPPETS = {
-  JavaScript: (options: string) => `import { createTinyASR } from 'tinyasr-js';
+  JavaScript: (options: string) => `import { createTinyASR } from 'tinyasr-react';
 
 const asr = await createTinyASR(${options});
 const { text } = await asr.transcribe(file);
 await asr.dispose();`,
-  React: (options: string) => `import { useTinyASR } from 'tinyasr-js/react';
+  React: (options: string) => `import { useTinyASR } from 'tinyasr-react/react';
 
 export function Dictation() {
   const asr = useTinyASR(${options});

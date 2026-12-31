@@ -5,9 +5,17 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and 
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-31
+
+### Changed
+
+- **Breaking:** the package is now called `tinyasr-react` and is on npm. Replace `tinyasr-js` with
+  `tinyasr-react` in imports. The API is the same, and cached models are kept. The npm package `tinyasr-js`
+  is another project.
+
 ## [0.1.1] - 2026-12-30
 
-The first release. npm does not accept the number 0.1.0 again after an earlier, withdrawn upload.
+The first release, on GitHub only.
 
 ### Added
 
@@ -19,5 +27,6 @@ The first release. npm does not accept the number 0.1.0 again after an earlier, 
 - `getCapabilities`, `listModels` and `clearModelCache`.
 - A playground that works offline, and examples for plain JavaScript, React and Next.js.
 
-[Unreleased]: https://github.com/erfan-alk82/TinyASR.js/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/erfan-alk82/TinyASR.js/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/erfan-alk82/TinyASR.js/releases/tag/v0.2.0
 [0.1.1]: https://github.com/erfan-alk82/TinyASR.js/releases/tag/v0.1.1

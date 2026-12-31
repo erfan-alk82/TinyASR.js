@@ -38,7 +38,10 @@ try {
     JSON.stringify({
       private: true,
       type: 'module',
-      dependencies: { 'tinyasr-js': `file:./${filename}`, ...pick(versions, 'react', 'react-dom') },
+      dependencies: {
+        'tinyasr-react': `file:./${filename}`,
+        ...pick(versions, 'react', 'react-dom'),
+      },
       devDependencies: {
         ...pick(versions, 'typescript', '@types/react', '@types/react-dom'),
         ...pick(tools, 'vite'),
@@ -50,8 +53,8 @@ try {
   await writeFile(
     path.join(directory, 'src/main.tsx'),
     `import { createRoot } from 'react-dom/client';
-import { createTinyASR, toSRT, TinyASRError } from 'tinyasr-js';
-import manifest from 'tinyasr-js/manifest.json';
+import { createTinyASR, toSRT, TinyASRError } from 'tinyasr-react';
+import manifest from 'tinyasr-react/manifest.json';
 import { Dictation } from './Dictation';
 createRoot(document.body).render(<Dictation />);
 export const run = async (file: File): Promise<string> => {
@@ -85,7 +88,7 @@ export const run = async (file: File): Promise<string> => {
   run('npx tsc');
   run('npx vite build');
   const server = run(
-    `node -e "Promise.all([import('tinyasr-js'), import('tinyasr-js/react')]).then(([core, react]) => console.log(typeof core.createTinyASR, typeof react.useTinyASR))"`,
+    `node -e "Promise.all([import('tinyasr-react'), import('tinyasr-react/react')]).then(([core, react]) => console.log(typeof core.createTinyASR, typeof react.useTinyASR))"`,
   );
   if (server.trim() !== 'function function') throw new Error(`unexpected exports: ${server}`);
   const chunks = await readdir(path.join(directory, 'dist/assets'));

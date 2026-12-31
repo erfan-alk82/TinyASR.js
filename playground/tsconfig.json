@@ -13,9 +13,9 @@
     "skipLibCheck": true,
     "noEmit": true,
     "paths": {
-      "tinyasr-js": ["../dist/types/index.d.ts"],
-      "tinyasr-js/react": ["../dist/types/react/index.d.ts"],
-      "tinyasr-js/assets/*": ["../dist/assets/*"],
+      "tinyasr-react": ["../dist/types/index.d.ts"],
+      "tinyasr-react/react": ["../dist/types/react/index.d.ts"],
+      "tinyasr-react/assets/*": ["../dist/assets/*"],
       "react": ["./node_modules/@types/react"]
     }
   },

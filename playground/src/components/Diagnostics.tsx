@@ -1,4 +1,4 @@
-import type { UseTinyASR } from 'tinyasr-js/react';
+import type { UseTinyASR } from 'tinyasr-react/react';
 
 interface Props {
   asr: UseTinyASR;

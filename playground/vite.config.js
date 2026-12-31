@@ -73,9 +73,9 @@ export default defineConfig({
   plugins: [react(), contentSecurityPolicy(), serviceWorker()],
   resolve: {
     alias: [
-      { find: /^tinyasr-js\/assets\/(.*)$/, replacement: `${dist}/assets/$1` },
-      { find: /^tinyasr-js\/react$/, replacement: `${dist}/react.js` },
-      { find: /^tinyasr-js$/, replacement: `${dist}/index.js` },
+      { find: /^tinyasr-react\/assets\/(.*)$/, replacement: `${dist}/assets/$1` },
+      { find: /^tinyasr-react\/react$/, replacement: `${dist}/react.js` },
+      { find: /^tinyasr-react$/, replacement: `${dist}/index.js` },
     ],
     dedupe: ['react', 'react-dom'],
   },

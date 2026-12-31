@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
-import type { UseTinyASR } from 'tinyasr-js/react';
+import type { UseTinyASR } from 'tinyasr-react/react';
 import { formatClock } from '../format';
 import { LevelMeter } from './LevelMeter';
 import type { LevelMeterHandle } from './LevelMeter';
