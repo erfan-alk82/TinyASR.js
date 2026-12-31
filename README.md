@@ -2,6 +2,8 @@
 
 Speech to text in the browser. The audio stays on the user's device.
 
+**[Try it in the playground](https://erfan-alk82.github.io/TinyASR.js/)**: speak or choose a file, no installation needed.
+
 [![CI](https://github.com/erfan-alk82/TinyASR.js/actions/workflows/ci.yml/badge.svg)](https://github.com/erfan-alk82/TinyASR.js/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
