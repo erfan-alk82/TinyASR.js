@@ -1,0 +1,182 @@
+{
+  "en": {
+    "text": "Many people don't think about them as dinosaurs because they have feathers and can fly.",
+    "language": "en",
+    "duration": 4.32,
+    "segments": [
+      {
+        "id": "0",
+        "text": "Many people don't think about them as dinosaurs because they have feathers and can fly.",
+        "start": 0.24,
+        "end": 3.76,
+        "words": [
+          {
+            "text": "Many",
+            "start": 0.24,
+            "end": 0.32
+          },
+          {
+            "text": "people",
+            "start": 0.48,
+            "end": 0.64
+          },
+          {
+            "text": "don't",
+            "start": 0.64,
+            "end": 0.88
+          },
+          {
+            "text": "think",
+            "start": 0.88,
+            "end": 0.92
+          },
+          {
+            "text": "about",
+            "start": 1.08,
+            "end": 1.24
+          },
+          {
+            "text": "them",
+            "start": 1.24,
+            "end": 1.4
+          },
+          {
+            "text": "as",
+            "start": 1.4,
+            "end": 1.44
+          },
+          {
+            "text": "dinosaurs",
+            "start": 1.6,
+            "end": 2.24
+          },
+          {
+            "text": "because",
+            "start": 2.24,
+            "end": 2.28
+          },
+          {
+            "text": "they",
+            "start": 2.44,
+            "end": 2.6
+          },
+          {
+            "text": "have",
+            "start": 2.6,
+            "end": 2.76
+          },
+          {
+            "text": "feathers",
+            "start": 2.76,
+            "end": 3.04
+          },
+          {
+            "text": "and",
+            "start": 3.2,
+            "end": 3.24
+          },
+          {
+            "text": "can",
+            "start": 3.4,
+            "end": 3.44
+          },
+          {
+            "text": "fly.",
+            "start": 3.64,
+            "end": 3.76
+          }
+        ]
+      }
+    ]
+  },
+  "fa": {
+    "text": "این کمیسیون پاسخ مارتلی بود به اعتراضات گسترده ضدحکومتی که در ماه اکتبر آغاز شد.",
+    "language": "fa",
+    "duration": 11.22,
+    "segments": [
+      {
+        "id": "0",
+        "text": "این کمیسیون پاسخ مارتلی بود به اعتراضات گسترده ضدحکومتی که در ماه اکتبر آغاز شد.",
+        "start": 1.32,
+        "end": 9,
+        "words": [
+          {
+            "text": "این",
+            "start": 1.32,
+            "end": 1.36
+          },
+          {
+            "text": "کمیسیون",
+            "start": 1.68,
+            "end": 2.28
+          },
+          {
+            "text": "پاسخ",
+            "start": 2.72,
+            "end": 2.76
+          },
+          {
+            "text": "مارتلی",
+            "start": 3.08,
+            "end": 3.52
+          },
+          {
+            "text": "بود",
+            "start": 3.8,
+            "end": 3.84
+          },
+          {
+            "text": "به",
+            "start": 4.12,
+            "end": 4.16
+          },
+          {
+            "text": "اعتراضات",
+            "start": 4.56,
+            "end": 4.96
+          },
+          {
+            "text": "گسترده",
+            "start": 5.32,
+            "end": 5.6
+          },
+          {
+            "text": "ضدحکومتی",
+            "start": 5.88,
+            "end": 6.68
+          },
+          {
+            "text": "که",
+            "start": 6.88,
+            "end": 6.92
+          },
+          {
+            "text": "در",
+            "start": 7.08,
+            "end": 7.12
+          },
+          {
+            "text": "ماه",
+            "start": 7.44,
+            "end": 7.48
+          },
+          {
+            "text": "اکتبر",
+            "start": 7.72,
+            "end": 8.04
+          },
+          {
+            "text": "آغاز",
+            "start": 8.4,
+            "end": 8.44
+          },
+          {
+            "text": "شد.",
+            "start": 8.96,
+            "end": 9
+          }
+        ]
+      }
+    ]
+  }
+}

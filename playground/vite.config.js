@@ -13,6 +13,7 @@ const CONTENT_SECURITY_POLICY = [
   "connect-src 'self' https://huggingface.co https://*.hf.co",
   "style-src 'self'",
   "img-src 'self' data:",
+  "font-src 'self'",
   'media-src blob:',
   "manifest-src 'self'",
   "base-uri 'none'",
