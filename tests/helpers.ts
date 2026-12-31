@@ -1,22 +1,21 @@
 import { readFile } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
-import type { ModelAsset } from '../src/models/manifest.js';
+import type { ResolvedAsset } from '../src/models/manifest.js';
 
 export const sha256 = (bytes: Uint8Array): string =>
   createHash('sha256').update(bytes).digest('hex');
 
-/** A gzipped asset and its manifest entry. */
-export function makeAsset(
-  name: string,
-  content: string,
-): { asset: ModelAsset; body: Uint8Array<ArrayBuffer> } {
-  const body = new Uint8Array(gzipSync(content));
-  const asset: ModelAsset = {
-    url: `https://models.test/${name}.gz`,
+/** An asset with the given bytes, and the body a host would send for it. */
+export function makeAsset(name: string, content: string | Uint8Array) {
+  const isText = typeof content === 'string';
+  const body = new Uint8Array(isText ? gzipSync(content) : content);
+  const asset: ResolvedAsset = {
+    url: `https://models.test/${name}`,
+    mirrors: [],
     bytes: body.length,
     sha256: sha256(body),
-    compression: 'gzip',
+    compression: isText ? 'gzip' : 'none',
   };
   return { asset, body };
 }

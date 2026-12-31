@@ -2,7 +2,7 @@
  * Packs the package, installs it into an empty Vite project outside the repository, and checks
  * types, both entry points and the production bundle, as a consumer would see them.
  */
-import { execSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import { cp, mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -17,6 +17,19 @@ try {
     run(`npm pack --json --ignore-scripts --pack-destination "${directory}"`, fromRoot()),
   );
   const paths = files.map((file) => file.path);
+  const tarball = path.join(directory, filename);
+  const tool = (name, ...args) =>
+    execFileSync(process.execPath, [fromRoot('node_modules', name), ...args], { stdio: 'pipe' });
+  tool('publint/src/cli.js', tarball, '--strict');
+  // The package has ES modules only, so CommonJS consumers and old resolution are not checked.
+  tool(
+    '@arethetypeswrong/cli/dist/index.js',
+    tarball,
+    '--profile',
+    'esm-only',
+    '--exclude-entrypoints',
+    './manifest.json',
+  );
   for (const required of [
     'LICENSE',
     'THIRD_PARTY_NOTICES.md',
@@ -96,7 +109,7 @@ export const run = async (file: File): Promise<string> => {
     throw new Error('the engine was not bundled');
   console.log(`${filename}: ${paths.length} files, usable from a new project`);
 } catch (error) {
-  console.error(error.stdout || error);
+  console.error(String(error.stdout || error));
   process.exitCode = 1;
 } finally {
   await rm(directory, { recursive: true, force: true });

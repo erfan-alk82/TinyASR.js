@@ -1,15 +1,10 @@
 import { TinyASRError, throwIfAborted, toTinyASRError } from '../errors.js';
-import { readCached, removeCached, writeCached } from './cache.js';
-import type { ModelAsset } from './manifest.js';
+import { cachedDigests, readCached, removeCached, writeCached } from './cache.js';
+import { fetchBytes, forgetParts, integrityError } from './fetch.js';
+import type { FetchOptions } from './fetch.js';
+import type { ResolvedAsset } from './manifest.js';
 
-/** A download that receives nothing for this long has failed. */
-const STALL_TIMEOUT_MS = 30_000;
-
-export interface LoadOptions {
-  cache: boolean;
-  signal?: AbortSignal;
-  onBytes?: (received: number) => void;
-}
+type ProgressListener = (loaded: number, total: number) => void;
 
 export interface LoadedAsset {
   /** Decompressed content. */
@@ -28,62 +23,9 @@ async function digest(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
   return Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-/** Reads the body into one buffer of the expected size, so a wrong host cannot exhaust memory. */
-async function readBody(
-  body: ReadableStream<Uint8Array>,
-  asset: ModelAsset,
-  onBytes: (received: number) => void,
-): Promise<Uint8Array<ArrayBuffer>> {
-  const bytes = new Uint8Array(asset.bytes);
-  const reader = body.getReader();
-  let received = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    if (received + value.length > bytes.length) {
-      await reader.cancel();
-      throw integrityError(asset, 'it is larger than expected');
-    }
-    bytes.set(value, received);
-    received += value.length;
-    onBytes(received);
-  }
-  if (received !== bytes.length) throw integrityError(asset, `it ended after ${received} bytes`);
-  return bytes;
-}
-
-const integrityError = ({ url }: ModelAsset, detail: string): TinyASRError =>
-  new TinyASRError(
-    'MODEL_INTEGRITY_FAILED',
-    `${url} is not the expected file: ${detail}. If you host it yourself, serve .gz files without a Content-Encoding header`,
-  );
-
-async function download(asset: ModelAsset, { signal, onBytes }: LoadOptions) {
-  const controller = new AbortController();
-  const abort = () => controller.abort();
-  signal?.addEventListener('abort', abort, { once: true });
-  let timer = setTimeout(abort, STALL_TIMEOUT_MS);
-  try {
-    const response = await fetch(asset.url, { signal: controller.signal, credentials: 'omit' });
-    if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`);
-    return await readBody(response.body, asset, (received) => {
-      clearTimeout(timer);
-      timer = setTimeout(abort, STALL_TIMEOUT_MS);
-      onBytes?.(received);
-    });
-  } catch (cause) {
-    throwIfAborted(signal);
-    if (cause instanceof TinyASRError) throw cause;
-    throw new TinyASRError('MODEL_DOWNLOAD_FAILED', `Could not download ${asset.url}`, { cause });
-  } finally {
-    clearTimeout(timer);
-    signal?.removeEventListener('abort', abort);
-  }
-}
-
 async function decompress(
   bytes: Uint8Array<ArrayBuffer>,
-  { compression }: ModelAsset,
+  { compression }: ResolvedAsset,
 ): Promise<Uint8Array<ArrayBuffer>> {
   if (compression === 'none') return bytes;
   if (typeof DecompressionStream !== 'function') {
@@ -93,37 +35,116 @@ async function decompress(
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
-async function loadVerified(asset: ModelAsset, options: LoadOptions): Promise<LoadedAsset> {
-  throwIfAborted(options.signal);
-  const cached = options.cache ? await readCached(asset) : undefined;
-  if (cached) {
-    if ((await digest(cached)) === asset.sha256) {
-      options.onBytes?.(asset.bytes);
-      return { bytes: await decompress(cached, asset), fromCache: true };
-    }
-    await removeCached(asset);
+/** Downloads until the digest is right: again from the start if pieces did not fit, then from other hosts. */
+async function fetchVerified(
+  asset: ResolvedAsset,
+  options: FetchOptions,
+): Promise<Uint8Array<ArrayBuffer>> {
+  let urls: readonly string[] = [asset.url, ...asset.mirrors];
+  let mayContinue = true;
+  for (;;) {
+    const { bytes, url, isWhole } = await fetchBytes(asset, urls, mayContinue, options);
+    const isRight = (await digest(bytes)) === asset.sha256;
+    if (options.cache) await forgetParts(asset);
+    if (isRight) return bytes;
+    if (isWhole) urls = urls.filter((candidate) => candidate !== url);
+    else mayContinue = false;
+    if (!urls.length) throw integrityError(asset, 'its SHA-256 digest differs');
   }
-  const bytes = await download(asset, options);
-  if ((await digest(bytes)) !== asset.sha256) {
-    throw integrityError(asset, 'its SHA-256 digest differs');
-  }
-  // Without room in the cache the model still runs from memory.
-  if (options.cache) await writeCached(asset, bytes);
-  return { bytes: await decompress(bytes, asset), fromCache: false };
 }
 
-/** Loads one file from the cache or the network, verified. Tabs loading the same file share one download. */
-export async function loadAsset(asset: ModelAsset, options: LoadOptions): Promise<LoadedAsset> {
-  const locks = options.cache ? globalThis.navigator?.locks : undefined;
-  if (!locks) return loadVerified(asset, options);
+/** Runs `load` while no other tab loads the same file. */
+async function withLock<T>(
+  { sha256 }: ResolvedAsset,
+  { cache, signal }: FetchOptions,
+  load: () => Promise<T>,
+): Promise<T> {
+  throwIfAborted(signal);
+  const locks = cache ? globalThis.navigator?.locks : undefined;
+  if (!locks) return load();
   try {
-    return await locks.request(
-      `tinyasr-js:${asset.sha256}`,
-      options.signal ? { signal: options.signal } : {},
-      () => loadVerified(asset, options),
-    );
+    return await locks.request(`tinyasr-js:${sha256}`, signal ? { signal } : {}, load);
   } catch (error) {
-    throwIfAborted(options.signal);
+    throwIfAborted(signal);
     throw toTinyASRError(error, 'MODEL_DOWNLOAD_FAILED');
+  }
+}
+
+/** Loads one file from the cache or the network, verified. */
+export function loadAsset(asset: ResolvedAsset, options: FetchOptions): Promise<LoadedAsset> {
+  return withLock(asset, options, async () => {
+    const cached = options.cache ? await readCached(asset) : undefined;
+    if (cached) {
+      if ((await digest(cached)) === asset.sha256) {
+        options.onBytes?.(asset.bytes);
+        return { bytes: await decompress(cached, asset), fromCache: true };
+      }
+      await removeCached(asset);
+    }
+    const bytes = await fetchVerified(asset, options);
+    // Without room in the cache the model still runs from memory.
+    if (options.cache) await writeCached(asset, bytes);
+    return { bytes: await decompress(bytes, asset), fromCache: false };
+  });
+}
+
+/** Makes sure a file is in the cache, without unpacking it. */
+export function storeAsset(
+  asset: ResolvedAsset,
+  options: Omit<FetchOptions, 'cache'>,
+): Promise<void> {
+  const cached = { ...options, cache: true };
+  return withLock(asset, cached, async () => {
+    if ((await cachedDigests()).has(asset.sha256)) return options.onBytes?.(asset.bytes);
+    if (!(await writeCached(asset, await fetchVerified(asset, cached)))) {
+      throw new TinyASRError(
+        'MODEL_DOWNLOAD_FAILED',
+        'The browser has no room to keep the model, or does not allow it',
+      );
+    }
+  });
+}
+
+interface Transfer {
+  signal: AbortSignal;
+  onBytes: (received: number) => void;
+}
+
+/**
+ * Runs `load` for several files at once and reports their progress as one. The first failure stops the
+ * others, and nothing is reported after the promise has settled.
+ */
+export async function loadAll<T>(
+  assets: readonly ResolvedAsset[],
+  { signal, onProgress }: { signal?: AbortSignal | undefined; onProgress: ProgressListener },
+  load: (asset: ResolvedAsset, transfer: Transfer) => Promise<T>,
+): Promise<T[]> {
+  throwIfAborted(signal);
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  signal?.addEventListener('abort', abort, { once: true });
+  const total = assets.reduce((sum, { bytes }) => sum + bytes, 0);
+  const received = new Array<number>(assets.length).fill(0);
+  const loads = assets.map((asset, index) =>
+    load(asset, {
+      signal: controller.signal,
+      onBytes: (bytes) => {
+        if (controller.signal.aborted) return;
+        received[index] = bytes;
+        onProgress(
+          received.reduce((sum, value) => sum + value, 0),
+          total,
+        );
+      },
+    }),
+  );
+  try {
+    return await Promise.all(loads);
+  } catch (error) {
+    abort();
+    await Promise.allSettled(loads);
+    throw error;
+  } finally {
+    signal?.removeEventListener('abort', abort);
   }
 }

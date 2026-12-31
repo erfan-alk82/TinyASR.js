@@ -17,7 +17,10 @@ export const DEFAULT_MANIFEST: ModelManifest = {
     "url": "silero_vad.onnx.gz",
     "bytes": 1936861,
     "sha256": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13",
-    "compression": "gzip"
+    "compression": "gzip",
+    "mirrors": [
+      "https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/models/silero_vad.onnx.gz"
+    ]
   },
   "languageDetector": {
     "url": "tinylid.bin.gz",
@@ -35,7 +38,10 @@ export const DEFAULT_MANIFEST: ModelManifest = {
         "url": "am.tzf.gz",
         "bytes": 36730123,
         "sha256": "51a75b6df8bdc1b1d220015c5a9849499dfe63b8e1c59b7e9d4fa5777f6bb827",
-        "compression": "gzip"
+        "compression": "gzip",
+        "mirrors": [
+          "https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/models/am.tzf.gz"
+        ]
       }
     },
     {
@@ -70,7 +76,10 @@ export const DEFAULT_MANIFEST: ModelManifest = {
         "url": "be.tzf.gz",
         "bytes": 36771925,
         "sha256": "550c75a2e67f7d9a8f9a294a30d174ea3d4e6823035ce7905581f034c406f744",
-        "compression": "gzip"
+        "compression": "gzip",
+        "mirrors": [
+          "https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/models/be.tzf.gz"
+        ]
       }
     },
     {
@@ -100,7 +109,10 @@ export const DEFAULT_MANIFEST: ModelManifest = {
         "url": "bn.tzf.gz",
         "bytes": 35834382,
         "sha256": "acf676cdf33b97072f83224a5af7af105f1a4d86d7e448b6a4afc5d387cba791",
-        "compression": "gzip"
+        "compression": "gzip",
+        "mirrors": [
+          "https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/models/bn.tzf.gz"
+        ]
       }
     },
     {
@@ -112,7 +124,10 @@ export const DEFAULT_MANIFEST: ModelManifest = {
         "url": "el.tzf.gz",
         "bytes": 35845004,
         "sha256": "d3f8672c1908d2bcc34c92ee33b32ea89deea0c0e94559b923d5b4a7f3cc2361",
-        "compression": "gzip"
+        "compression": "gzip",
+        "mirrors": [
+          "https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/models/el.tzf.gz"
+        ]
       }
     },
     {
@@ -127,7 +142,10 @@ export const DEFAULT_MANIFEST: ModelManifest = {
         "url": "en-es-it-pt.tzf.gz",
         "bytes": 32201841,
         "sha256": "7f2dcfcf16abd076769291aff538afa48ae08697c1ec69b90c7b9896f28b2e20",
-        "compression": "gzip"
+        "compression": "gzip",
+        "mirrors": [
+          "https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/models/en-es-it-pt.tzf.gz"
+        ]
       }
     },
     {
@@ -140,7 +158,10 @@ export const DEFAULT_MANIFEST: ModelManifest = {
         "url": "en-fa.tzf.gz",
         "bytes": 30111631,
         "sha256": "026ec5da9f9eede7619f2c18e1fe2766a389dd6368f998572d2edc7cb9e36411",
-        "compression": "gzip"
+        "compression": "gzip",
+        "mirrors": [
+          "https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/models/en-fa.tzf.gz"
+        ]
       }
     },
     {
@@ -153,7 +174,10 @@ export const DEFAULT_MANIFEST: ModelManifest = {
         "url": "en-km.tzf.gz",
         "bytes": 30127841,
         "sha256": "3c967ecf85208ef859f8610084df306b844f01a82f072aeda1413f960774d590",
-        "compression": "gzip"
+        "compression": "gzip",
+        "mirrors": [
+          "https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/models/en-km.tzf.gz"
+        ]
       }
     },
     {
@@ -167,7 +191,10 @@ export const DEFAULT_MANIFEST: ModelManifest = {
         "url": "en-ru-uk.tzf.gz",
         "bytes": 33400935,
         "sha256": "5215d4e6c90b9c119f1267862d83833ba5b6ea9c28c5df4ebefe4265e26f2f53",
-        "compression": "gzip"
+        "compression": "gzip",
+        "mirrors": [
+          "https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/models/en-ru-uk.tzf.gz"
+        ]
       }
     },
     {
@@ -192,7 +219,10 @@ export const DEFAULT_MANIFEST: ModelManifest = {
         "url": "fr-de.tzf.gz",
         "bytes": 32274593,
         "sha256": "bad824503ae2250abab9004e36e863746e540209e01200a2294314e185a6b226",
-        "compression": "gzip"
+        "compression": "gzip",
+        "mirrors": [
+          "https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/models/fr-de.tzf.gz"
+        ]
       }
     },
     {
@@ -209,7 +239,10 @@ export const DEFAULT_MANIFEST: ModelManifest = {
         "url": "gu-bn-pa-si-or-as.tzf.gz",
         "bytes": 38290793,
         "sha256": "5199fb8981ed019731d7baa1b078043607814b9c10ee76f0ef741a4583d9c83d",
-        "compression": "gzip"
+        "compression": "gzip",
+        "mirrors": [
+          "https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/models/gu-bn-pa-si-or-as.tzf.gz"
+        ]
       }
     },
     {
@@ -221,7 +254,10 @@ export const DEFAULT_MANIFEST: ModelManifest = {
         "url": "he.tzf.gz",
         "bytes": 37799563,
         "sha256": "dcda824d137c690816796803af6dfccaab82beb3a1d9387e446803b12aa2d365",
-        "compression": "gzip"
+        "compression": "gzip",
+        "mirrors": [
+          "https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/models/he.tzf.gz"
+        ]
       }
     },
     {
@@ -251,7 +287,10 @@ export const DEFAULT_MANIFEST: ModelManifest = {
         "url": "hu-fi-et.tzf.gz",
         "bytes": 37774766,
         "sha256": "1a9748a89206e1dd0d34111d36e9c26e6ce81118da9258287601adcaaebca353",
-        "compression": "gzip"
+        "compression": "gzip",
+        "mirrors": [
+          "https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/models/hu-fi-et.tzf.gz"
+        ]
       }
     },
     {
@@ -278,7 +317,10 @@ export const DEFAULT_MANIFEST: ModelManifest = {
         "url": "ja.tzf.gz",
         "bytes": 38764152,
         "sha256": "a45ae9ceefd835f445129186d305162ee40a2c7603b2c8bd762e4a51cbb303d7",
-        "compression": "gzip"
+        "compression": "gzip",
+        "mirrors": [
+          "https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/models/ja.tzf.gz"
+        ]
       }
     },
     {
@@ -291,7 +333,10 @@ export const DEFAULT_MANIFEST: ModelManifest = {
         "url": "ka-hy.tzf.gz",
         "bytes": 36813389,
         "sha256": "28977ea8f4dae34968e1bc8f717dc8c34773fdbad97e5991c4fa369e22e5d73b",
-        "compression": "gzip"
+        "compression": "gzip",
+        "mirrors": [
+          "https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/models/ka-hy.tzf.gz"
+        ]
       }
     },
     {
@@ -316,7 +361,10 @@ export const DEFAULT_MANIFEST: ModelManifest = {
         "url": "ko.tzf.gz",
         "bytes": 37771646,
         "sha256": "90628502ceb88b0d06f7d47a0d01f2a2c5be7ff5df940050c8a58837396a24f0",
-        "compression": "gzip"
+        "compression": "gzip",
+        "mirrors": [
+          "https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/models/ko.tzf.gz"
+        ]
       }
     },
     {
@@ -342,7 +390,10 @@ export const DEFAULT_MANIFEST: ModelManifest = {
         "url": "lt-lv.tzf.gz",
         "bytes": 36807639,
         "sha256": "908d833e27a77289c20ff114b9567e45836d33eb7b79af037df649906b7d6991",
-        "compression": "gzip"
+        "compression": "gzip",
+        "mirrors": [
+          "https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/models/lt-lv.tzf.gz"
+        ]
       }
     },
     {
@@ -354,7 +405,10 @@ export const DEFAULT_MANIFEST: ModelManifest = {
         "url": "mn.tzf.gz",
         "bytes": 36715471,
         "sha256": "4ad0c074a4996f2e7de27a96504b5967fb53dc218b1c701c7c7b34d87f50f295",
-        "compression": "gzip"
+        "compression": "gzip",
+        "mirrors": [
+          "https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/models/mn.tzf.gz"
+        ]
       }
     },
     {
@@ -366,7 +420,10 @@ export const DEFAULT_MANIFEST: ModelManifest = {
         "url": "my.tzf.gz",
         "bytes": 35838550,
         "sha256": "d0deec7b8c745e5f66424c3b98e745d300b0c5f881372a040216dfcbdffda7ce",
-        "compression": "gzip"
+        "compression": "gzip",
+        "mirrors": [
+          "https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/models/my.tzf.gz"
+        ]
       }
     },
     {
@@ -384,7 +441,10 @@ export const DEFAULT_MANIFEST: ModelManifest = {
         "url": "nl-sv-no-da-is-af.tzf.gz",
         "bytes": 38278216,
         "sha256": "f3953e13b986071c11fc333ae6d9ca973fc0a67e9364fb5203e4ac7082e8d234",
-        "compression": "gzip"
+        "compression": "gzip",
+        "mirrors": [
+          "https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/models/nl-sv-no-da-is-af.tzf.gz"
+        ]
       }
     },
     {
@@ -411,7 +471,10 @@ export const DEFAULT_MANIFEST: ModelManifest = {
         "url": "ro-sq.tzf.gz",
         "bytes": 36809390,
         "sha256": "3ded1e7a2330cf38ebabbf1521d90f91ab6f3c32fbf01be009910fc190546d91",
-        "compression": "gzip"
+        "compression": "gzip",
+        "mirrors": [
+          "https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/models/ro-sq.tzf.gz"
+        ]
       }
     },
     {
@@ -426,7 +489,10 @@ export const DEFAULT_MANIFEST: ModelManifest = {
         "url": "ta-te-kn-ml.tzf.gz",
         "bytes": 38749394,
         "sha256": "650a602c38c3472f0edc7aed79419fa059dc1b8887dc2e49e2333503add04853",
-        "compression": "gzip"
+        "compression": "gzip",
+        "mirrors": [
+          "https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/models/ta-te-kn-ml.tzf.gz"
+        ]
       }
     },
     {
@@ -463,7 +529,10 @@ export const DEFAULT_MANIFEST: ModelManifest = {
         "url": "tk.tzf.gz",
         "bytes": 36778359,
         "sha256": "17c8a03f92f6a80f3d20536fea81b685b8fe801f7b2226c767cf0f27fb27c967",
-        "compression": "gzip"
+        "compression": "gzip",
+        "mirrors": [
+          "https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/models/tk.tzf.gz"
+        ]
       }
     },
     {
@@ -528,7 +597,10 @@ export const DEFAULT_MANIFEST: ModelManifest = {
         "url": "yue.tzf.gz",
         "bytes": 39728127,
         "sha256": "8e7cce5aed5c546930259bb7f0eb5073b72194c2a403775b5b30e00c32fec29e",
-        "compression": "gzip"
+        "compression": "gzip",
+        "mirrors": [
+          "https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/models/yue.tzf.gz"
+        ]
       }
     },
     {

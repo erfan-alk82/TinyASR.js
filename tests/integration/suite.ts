@@ -5,7 +5,7 @@ import { gunzipSync } from 'node:zlib';
 import { beforeAll, describe, expect, test } from 'vitest';
 import { DEFAULT_MANIFEST } from '../../src/models/default-manifest.js';
 import { resolveDetector } from '../../src/models/manifest.js';
-import type { ModelAsset } from '../../src/models/manifest.js';
+import type { ModelAsset, ResolvedAsset } from '../../src/models/manifest.js';
 import { InferenceHost } from '../../src/worker/host.js';
 import { PROTOCOL_VERSION } from '../../src/worker/protocol.js';
 import type { Command, WorkerEvent } from '../../src/worker/protocol.js';
@@ -65,8 +65,9 @@ export function describeEngine(file: string): void {
       ]);
     });
 
-    const asDataUrl = (asset: ModelAsset): ModelAsset => ({
+    const asDataUrl = (asset: ModelAsset): ResolvedAsset => ({
       ...asset,
+      mirrors: [],
       url: `data:application/octet-stream;base64,${assets.get(asset.sha256)!.toString('base64')}`,
     });
 

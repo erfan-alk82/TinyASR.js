@@ -10,7 +10,7 @@ const CONTENT_SECURITY_POLICY = [
   "default-src 'none'",
   "script-src 'self' 'wasm-unsafe-eval'",
   "worker-src 'self' blob:",
-  "connect-src 'self' https://huggingface.co https://*.hf.co",
+  "connect-src 'self' https://huggingface.co https://*.hf.co https://raw.githubusercontent.com",
   "style-src 'self'",
   "img-src 'self' data:",
   "font-src 'self'",

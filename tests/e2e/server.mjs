@@ -10,6 +10,11 @@ import { fromRoot, readManifest } from '../../scripts/lib.mjs';
 
 const BASE = '/TinyASR.js/';
 const MODEL_ID = 'en-fa';
+/** Files under `flaky/<run>/` break off after this many bytes, the first time each is asked for. */
+const FLAKY = `${BASE}flaky/`;
+const BREAK_AFTER = 5_000_000;
+/** The `Range` header of every request for a flaky file, in order. */
+const flakyRequests = new Map();
 const ROUTES = [
   [`${BASE}models/`, fromRoot('.cache/models')],
   [BASE, fromRoot('playground/dist-e2e')],
@@ -26,11 +31,17 @@ const TYPES = {
 };
 
 const builtIn = await readManifest();
+/** Without mirrors, so that a failure cannot reach the network. */
+const local = (asset) => ({ ...asset, mirrors: [] });
 const manifest = JSON.stringify({
   ...builtIn,
   baseUrl: undefined,
   defaults: {},
-  models: builtIn.models.filter(({ id }) => id === MODEL_ID),
+  vad: local(builtIn.vad),
+  languageDetector: local(builtIn.languageDetector),
+  models: builtIn.models
+    .filter(({ id }) => id === MODEL_ID)
+    .map((model) => ({ ...model, file: local(model.file) })),
 });
 
 async function findFile(pathname) {
@@ -50,6 +61,14 @@ createServer(async (request, response) => {
     response.writeHead(400).end();
     return;
   }
+  const run = pathname.startsWith(FLAKY) ? pathname.slice(FLAKY.length).split('/')[0] : undefined;
+  if (run) pathname = pathname.replace(`${FLAKY}${run}/`, `${BASE}models/`);
+  if (run && pathname.endsWith('/requests')) {
+    const requests = [...flakyRequests].filter(([key]) => key.startsWith(`${run}/`));
+    const body = JSON.stringify(requests.map(([, ranges]) => ranges));
+    response.writeHead(200, { 'content-type': TYPES['.json'] }).end(body);
+    return;
+  }
   if (pathname === `${BASE}models/manifest.json`) {
     response.writeHead(200, { 'content-type': TYPES['.json'] }).end(manifest);
     return;
@@ -60,6 +79,20 @@ createServer(async (request, response) => {
     return;
   }
   const type = TYPES[path.extname(found.file)] ?? 'application/octet-stream';
-  response.writeHead(200, { 'content-type': type, 'content-length': found.size });
-  createReadStream(found.file).pipe(response);
+  const start = Number(/^bytes=(\d+)-$/.exec(request.headers.range ?? '')?.[1] ?? 0);
+  response.writeHead(start ? 206 : 200, {
+    'content-type': type,
+    'content-length': found.size - start,
+    ...(start && { 'content-range': `bytes ${start}-${found.size - 1}/${found.size}` }),
+  });
+  const key = `${run}/${pathname}`;
+  const earlier = flakyRequests.get(key) ?? [];
+  if (run) flakyRequests.set(key, [...earlier, request.headers.range ?? null]);
+  if (!run || earlier.length || found.size <= BREAK_AFTER) {
+    createReadStream(found.file, { start }).pipe(response);
+    return;
+  }
+  createReadStream(found.file, { start, end: start + BREAK_AFTER })
+    .on('end', () => setTimeout(() => response.destroy(), 200))
+    .pipe(response, { end: false });
 }).listen(4173, '127.0.0.1');

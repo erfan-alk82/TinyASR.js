@@ -1,5 +1,5 @@
 import type { SerializedError } from '../errors.js';
-import type { ModelAsset } from '../models/manifest.js';
+import type { ResolvedAsset } from '../models/manifest.js';
 import type { DetectedLanguage, EngineInfo, Progress, Segment, Transcript } from '../types.js';
 
 /** Checked at start-up, because a self-hosted worker can be older than the package. */
@@ -8,16 +8,16 @@ export const PROTOCOL_VERSION = 2;
 export interface InitConfig {
   modelId: string;
   language: string;
-  asr: ModelAsset;
-  vad: ModelAsset;
+  asr: ResolvedAsset;
+  vad: ResolvedAsset;
   cache: boolean;
   wasm: ArrayBuffer;
   runtime: EngineInfo['runtime'];
 }
 
 export interface DetectConfig {
-  detector: ModelAsset;
-  vad: ModelAsset;
+  detector: ResolvedAsset;
+  vad: ResolvedAsset;
   cache: boolean;
   wasm: ArrayBuffer;
   languages: readonly string[];

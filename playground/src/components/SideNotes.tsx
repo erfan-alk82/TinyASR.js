@@ -9,10 +9,10 @@ export function Privacy() {
     <section aria-labelledby="privacy">
       <h2 id="privacy">What leaves your device</h2>
       <p>
-        No audio and no text. The page downloads models from Hugging Face, which sees an ordinary
-        file request with your IP address. There are no analytics. Your recordings and transcripts
-        are gone when you close the page; only the language and theme you chose are remembered in
-        this browser.
+        No audio and no text. The page downloads models from Hugging Face or GitHub, which see an
+        ordinary file request with your IP address. There are no analytics. Your recordings and
+        transcripts are gone when you close the page; only the language and theme you chose are
+        remembered in this browser.
       </p>
     </section>
   );

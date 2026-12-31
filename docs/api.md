@@ -165,16 +165,37 @@ Return subtitle files as strings. Cues break at sentence ends and before they ex
 Returns what the browser offers, without asking for permissions. `supported` means files can be
 transcribed; `microphone` means live recognition is possible. The other fields say why not:
 `webAssembly`, `simd`, `relaxedSimd`, `worker`, `audioDecoding`, `audioWorklet`, `cacheStorage`,
-`secureContext`. On a server, everything is `false`.
+`secureContext`. On a server, `supported` is `false`.
 
 ## `listModels(options?)`
 
 Resolves to `{ id, languages, defaultFor, bytes, cached }[]`. `defaultFor` lists the languages for which
 this model is chosen without a `model` option. Pass `{ manifestUrl }` for a self-hosted list.
 
+## `downloadModel(options)`
+
+Downloads what a language needs and keeps it for offline use, without starting an engine. Rejects if the browser
+cannot store it.
+
+| Option        | Type                 | Default               |                                         |
+| ------------- | -------------------- | --------------------- | --------------------------------------- |
+| `language`    | `string`             | required              | As for `createTinyASR`                  |
+| `model`       | `string`             | the manifest's choice | As for `createTinyASR`                  |
+| `manifestUrl` | `string`             | built in              | As for `createTinyASR`                  |
+| `onProgress`  | `(progress) => void` |                       | Bytes received, with phase `download`   |
+| `signal`      | `AbortSignal`        |                       | Stops it. The next call continues there |
+
+All downloads, not only these, retry after a failure and continue where they stopped. What an interrupted download has
+received is kept in pieces of 4 MB, so the next attempt continues there, also after a reload.
+
+## `getDownloadSize(options)`
+
+Resolves to `{ total, remaining }` in bytes for the same `language`, `model` and `manifestUrl`, to ask before a large
+download. `remaining` is 0 when everything is on the device.
+
 ## `clearModelCache()`
 
-Deletes all cached models. Engines that are already loaded keep working.
+Deletes all cached models, and what unfinished downloads left. Engines that are already loaded keep working.
 
 ## Types
 
@@ -219,7 +240,7 @@ Everything rejects with a `TinyASRError`, which has `code`, `message`, `recovera
 | ------------------------ | --------------------------------------------------- | ------------------------------------------------------ |
 | `UNSUPPORTED_BROWSER`    | A needed browser feature is missing                 | Check `getCapabilities()`; use HTTPS                   |
 | `INVALID_ARGUMENT`       | Unknown language or model, or invalid samples       | Fix the call; see `listModels()`                       |
-| `MODEL_DOWNLOAD_FAILED`  | The network or host failed, or stalled for 30 s     | Retry                                                  |
+| `MODEL_DOWNLOAD_FAILED`  | Every host failed several times, or no connection   | Retry later; it continues where it stopped             |
 | `MODEL_INTEGRITY_FAILED` | The file is not the expected one                    | Retry; check a self-hosted server's compression        |
 | `MODEL_INCOMPATIBLE`     | The manifest or model is for another engine version | Use matching versions                                  |
 | `MIC_PERMISSION_DENIED`  | The user or browser refused the microphone          | Explain how to allow it in the site settings           |

@@ -10,6 +10,8 @@ const MAX_ASSET_BYTES = 256 * 1024 * 1024;
 export interface ModelAsset {
   /** Absolute, or relative to the manifest's `baseUrl`. */
   url: string;
+  /** More absolute URLs of the same file, tried in order when `url` fails. */
+  mirrors?: readonly string[];
   /** Size and digest of the file as served, before decompression. */
   bytes: number;
   sha256: string;
@@ -30,6 +32,8 @@ export interface ModelManifest {
   license: string;
   /** Prefix of relative asset URLs. Default: the manifest's own location. */
   baseUrl?: string;
+  /** Other prefixes with the same files, tried in order when `baseUrl` fails. */
+  mirrors?: readonly string[];
   /** The model to use for a language that several models know. */
   defaults: Readonly<Record<string, string>>;
   /** Silero voice activity detection, needed by every model. */
@@ -39,12 +43,15 @@ export interface ModelManifest {
   models: readonly ModelEntry[];
 }
 
+/** An asset with absolute URLs, ready to download. */
+export type ResolvedAsset = Required<ModelAsset>;
+
 export interface ResolvedModel {
   id: string;
   /** The model's own spelling of the requested language code. */
   language: string;
-  asr: ModelAsset;
-  vad: ModelAsset;
+  asr: ResolvedAsset;
+  vad: ResolvedAsset;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -54,9 +61,18 @@ function invalid(detail: string): TinyASRError {
   return new TinyASRError('MODEL_INCOMPATIBLE', `Invalid model manifest: ${detail}`);
 }
 
+function parseMirrors(value: unknown, name: string): { mirrors?: string[] } {
+  if (value === undefined) return {};
+  const isValid =
+    Array.isArray(value) &&
+    value.every((url): url is string => typeof url === 'string' && url !== '');
+  if (!isValid) throw invalid(`${name}mirrors`);
+  return { mirrors: value };
+}
+
 function parseAsset(value: unknown, name: string): ModelAsset {
   if (!isRecord(value)) throw invalid(`${name} is missing`);
-  const { url, bytes, sha256, compression } = value;
+  const { url, bytes, sha256, compression, mirrors } = value;
   if (typeof url !== 'string' || !url) throw invalid(`${name}.url`);
   if (typeof bytes !== 'number' || !Number.isInteger(bytes) || bytes <= 0) {
     throw invalid(`${name}.bytes`);
@@ -64,7 +80,7 @@ function parseAsset(value: unknown, name: string): ModelAsset {
   if (bytes > MAX_ASSET_BYTES) throw invalid(`${name} is larger than ${MAX_ASSET_BYTES} bytes`);
   if (typeof sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(sha256)) throw invalid(`${name}.sha256`);
   if (compression !== 'gzip' && compression !== 'none') throw invalid(`${name}.compression`);
-  return { url, bytes, sha256, compression };
+  return { url, bytes, sha256, compression, ...parseMirrors(mirrors, `${name}.`) };
 }
 
 function parseModel(value: unknown, index: number): ModelEntry {
@@ -99,6 +115,7 @@ export function parseManifest(value: unknown): ModelManifest {
     engineAbi: ENGINE_ABI,
     license: typeof value.license === 'string' ? value.license : 'unknown',
     ...(typeof value.baseUrl === 'string' && { baseUrl: value.baseUrl }),
+    ...parseMirrors(value.mirrors, ''),
     defaults: Object.fromEntries(
       Object.entries(defaults).filter((e): e is [string, string] => typeof e[1] === 'string'),
     ),
@@ -115,15 +132,29 @@ function isAllowedUrl({ protocol, hostname }: URL): boolean {
   return protocol === 'https:' || (protocol === 'http:' && isLocal);
 }
 
-function absolute(asset: ModelAsset, base: string | undefined): ModelAsset {
-  let url: URL;
+function toAbsolute(url: string, base?: string): string {
+  let absolute: URL;
   try {
-    url = new URL(asset.url, base);
+    absolute = new URL(url, base);
   } catch {
-    throw invalid(`bad URL ${asset.url}`);
+    throw invalid(`bad URL ${url}`);
   }
-  if (!isAllowedUrl(url)) throw invalid(`${url.href} must use HTTPS`);
-  return { ...asset, url: url.href };
+  if (!isAllowedUrl(absolute)) throw invalid(`${absolute.href} must use HTTPS`);
+  return absolute.href;
+}
+
+type Hosts = Pick<ModelManifest, 'baseUrl' | 'mirrors'>;
+
+function resolveAsset(asset: ModelAsset, { baseUrl, mirrors = [] }: Hosts): ResolvedAsset {
+  const isRelative = !/^[a-z][a-z\d+.-]*:/i.test(asset.url);
+  return {
+    ...asset,
+    url: toAbsolute(asset.url, baseUrl),
+    mirrors: [
+      ...(isRelative ? mirrors : []).map((base) => toAbsolute(asset.url, base)),
+      ...(asset.mirrors ?? []).map((url) => toAbsolute(url)),
+    ],
+  };
 }
 
 /** Loads the manifest at `url`, or returns the built-in one. */
@@ -151,13 +182,14 @@ export async function loadManifest(url?: string, signal?: AbortSignal): Promise<
 }
 
 /** The files for language detection, and every language the manifest has a model for. */
-export function resolveDetector({ languageDetector, vad, baseUrl, models }: ModelManifest) {
+export function resolveDetector(manifest: ModelManifest) {
+  const { languageDetector, vad, models } = manifest;
   if (!languageDetector) {
     throw new TinyASRError('INVALID_ARGUMENT', 'The manifest has no language detector');
   }
   return {
-    detector: absolute(languageDetector, baseUrl),
-    vad: absolute(vad, baseUrl),
+    detector: resolveAsset(languageDetector, manifest),
+    vad: resolveAsset(vad, manifest),
     languages: [...new Set(models.flatMap((model) => model.languages))],
   };
 }
@@ -197,8 +229,8 @@ export function resolveModel(
     return {
       id: model.id,
       language: code,
-      asr: absolute(model.file, manifest.baseUrl),
-      vad: absolute(manifest.vad, manifest.baseUrl),
+      asr: resolveAsset(model.file, manifest),
+      vad: resolveAsset(manifest.vad, manifest),
     };
   }
   const scope = modelId === undefined ? 'No model' : `The model ${modelId} does not`;

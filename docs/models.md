@@ -89,5 +89,9 @@ The models are published by the TinyASR authors on
 [Hugging Face](https://huggingface.co/TelegramMessenger/TinyASR) under Apache-2.0. The package pins one
 immutable revision and the SHA-256 digest of every file. A file that does not match is rejected.
 
-`npm run models:manifest` regenerates the list: sizes and digests come from Hugging Face, and the
-language codes are read from the model files themselves.
+23 of the models, and the voice detector, have an identical copy in the
+[engine's repository](https://github.com/dkaraush/tinyasr) on GitHub, which is used when Hugging Face fails. The other
+copies there were compressed separately and differ, so those models have one host.
+
+`npm run models:manifest` regenerates the list: sizes and digests come from Hugging Face, the
+language codes are read from the model files themselves, and the copies on GitHub are downloaded and compared.

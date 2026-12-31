@@ -69,6 +69,10 @@ engine. A worker that ends afterwards also gives its memory back, which WebAssem
 **The cache is keyed by checksum.** The same model from another host is not downloaded twice, and a
 damaged entry is noticed, deleted and downloaded again. The Web Locks API makes tabs share a download.
 
+**Downloads expect trouble.** 30 MB over a phone connection often stop halfway. A download therefore continues with a
+`Range` request, tries again after 1, 3 and 8 seconds, and changes to the second host where there is one. Pieces from
+different attempts or hosts are safe to combine, because only the digest of the whole file decides.
+
 ## Tests
 
 | Suite       | Command                    | What it proves                                                                         |

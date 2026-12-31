@@ -4,7 +4,11 @@ const CACHE_NAME = 'tinyasr-js-models-v1';
 /** Entries are keyed by content, so moving a model to another host does not download it again. */
 const KEY_PREFIX = 'https://tinyasr-js.invalid/';
 
-const keyOf = (sha256: string): string => KEY_PREFIX + sha256;
+type Digest = Pick<ModelAsset, 'sha256'>;
+
+const keyOf = ({ sha256 }: Digest): string => KEY_PREFIX + sha256;
+const partKeyOf = ({ sha256 }: Digest, index: number): string =>
+  `${KEY_PREFIX}parts/${sha256}/${index}`;
 
 /** Cache Storage is missing outside secure contexts and throws in some private modes. */
 async function openCache(): Promise<Cache | undefined> {
@@ -15,37 +19,51 @@ async function openCache(): Promise<Cache | undefined> {
   }
 }
 
-export async function readCached({
-  sha256,
-}: ModelAsset): Promise<Uint8Array<ArrayBuffer> | undefined> {
+async function read(key: string): Promise<Uint8Array<ArrayBuffer> | undefined> {
   const cache = await openCache();
   try {
-    const response = await cache?.match(keyOf(sha256));
+    const response = await cache?.match(key);
     return response && new Uint8Array(await response.arrayBuffer());
   } catch {
     return undefined;
   }
 }
 
-/** Stores verified bytes. Returns false when the browser has no room; the model still works. */
-export async function writeCached(
-  { sha256 }: ModelAsset,
-  bytes: Uint8Array<ArrayBuffer>,
-): Promise<boolean> {
+/** Returns false when the browser has no room or no cache. */
+async function write(key: string, bytes: Uint8Array<ArrayBuffer>): Promise<boolean> {
   const cache = await openCache();
   if (!cache) return false;
   try {
     const headers = { 'content-length': String(bytes.length) };
-    await cache.put(keyOf(sha256), new Response(bytes, { headers }));
+    await cache.put(key, new Response(bytes, { headers }));
     return true;
   } catch {
     return false;
   }
 }
 
-export async function removeCached({ sha256 }: ModelAsset): Promise<void> {
+export const readCached = (asset: Digest) => read(keyOf(asset));
+
+/** Stores verified bytes. Returns false when the browser has no room; the model still works. */
+export const writeCached = (asset: Digest, bytes: Uint8Array<ArrayBuffer>) =>
+  write(keyOf(asset), bytes);
+
+export async function removeCached(asset: Digest): Promise<void> {
   const cache = await openCache();
-  await cache?.delete(keyOf(sha256));
+  await cache?.delete(keyOf(asset));
+}
+
+/** Pieces of an unfinished download. They are not verified: only the whole file can be. */
+export const readPart = (asset: Digest, index: number) => read(partKeyOf(asset, index));
+
+export const writePart = (asset: Digest, index: number, bytes: Uint8Array<ArrayBuffer>) =>
+  write(partKeyOf(asset, index), bytes);
+
+export async function removeParts(asset: Digest, count: number): Promise<void> {
+  const cache = await openCache();
+  await Promise.all(
+    Array.from({ length: count }, (_, index) => cache?.delete(partKeyOf(asset, index))),
+  );
 }
 
 /** Digests of the cached files. */
@@ -55,7 +73,12 @@ export async function cachedDigests(): Promise<ReadonlySet<string>> {
   return new Set(requests.map(({ url }) => url.slice(KEY_PREFIX.length)));
 }
 
-/** Deletes every cached model. Returns whether there was a cache. */
+/** Deletes every cached model, and what unfinished downloads left. Returns whether there was a cache. */
 export async function clearModelCache(): Promise<boolean> {
-  return (await globalThis.caches?.delete(CACHE_NAME)) ?? false;
+  try {
+    return (await globalThis.caches?.delete(CACHE_NAME)) ?? false;
+  } catch {
+    // The browser forbids storage here, so nothing was stored either.
+    return false;
+  }
 }

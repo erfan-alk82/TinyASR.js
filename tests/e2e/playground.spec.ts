@@ -272,3 +272,25 @@ test('recognizes PCM in an embedded worker and reuses the cached model', async (
   expect(result.cached).toEqual([false, true]);
   expect(result.files).toBe(2);
 });
+
+test('continues an interrupted download', async ({ page }, { project, retry }) => {
+  await page.goto('/examples/vanilla/index.html');
+  const directory = `/TinyASR.js/flaky/${project.name}-${retry}/`;
+  const size = await page.evaluate(async (path) => {
+    const url = '/dist/index.js';
+    const library = (await import(url)) as typeof import('../../src/index.js');
+    const request = { language: 'fa', manifestUrl: `${path}manifest.json` };
+    // Private windows of WebKit drop a cache nobody has open.
+    const openCache = await caches.open('tinyasr-js-models-v1');
+    await library.downloadModel(request);
+    const files = (await openCache.keys()).length;
+    return { files, ...(await library.getDownloadSize(request)) };
+  }, directory);
+  expect(size).toEqual({ files: 2, total: expect.any(Number), remaining: 0 });
+  // The model broke off once, and the second request asked only for the rest.
+  const requests: (string | null)[][] = await (
+    await page.request.get(`${directory}requests`)
+  ).json();
+  const repeated = requests.filter(({ length }) => length > 1);
+  expect(repeated).toEqual([[null, expect.stringMatching(/^bytes=\d{7}-$/)]]);
+});

@@ -20,13 +20,15 @@ With the default settings, add these sources:
 ```
 script-src 'self' blob: 'wasm-unsafe-eval';
 worker-src 'self' blob:;
-connect-src 'self' https://huggingface.co https://*.hf.co;
+connect-src 'self' https://huggingface.co https://*.hf.co https://raw.githubusercontent.com;
 media-src blob:;
 ```
 
 - `'wasm-unsafe-eval'` allows compiling WebAssembly. It does not allow `eval` of JavaScript.
 - `blob:` in `script-src` is only for the microphone script, `blob:` in `worker-src` for the worker.
 - `https://*.hf.co` is where Hugging Face redirects downloads.
+- `https://raw.githubusercontent.com` is the second host of 23 models and the voice detector. Without it, downloads work as
+  long as Hugging Face does.
 - `media-src blob:` lets the library read a file's duration before decoding it.
 
 To drop `blob:` from `script-src`, host the microphone script and pass its URL:
@@ -47,7 +49,7 @@ Self-hosted scripts must come from the same version of the package. A different 
 ## Host the models yourself
 
 1. Copy `node_modules/tinyasr-react/dist/assets/manifest.json` to your server.
-2. Keep the entries you need in `models`, and remove `baseUrl`. URLs then resolve against the location of
+2. Keep the entries you need in `models`, and remove `baseUrl` and every `mirrors`. URLs then resolve against the location of
    the manifest. Entries in `defaults` must name models you kept.
 3. Download those files and `silero_vad.onnx.gz` from the original `baseUrl` and put them next to the
    manifest.
@@ -58,18 +60,22 @@ Self-hosted scripts must come from the same version of the package. A different 
 await createTinyASR({ language: 'fa', manifestUrl: '/models/manifest.json' });
 ```
 
-Three things to check on the server:
+Four things to check on the server:
 
 - **No `Content-Encoding` for `.gz` files.** Some servers mark them as compressed transport, and the
   browser then unpacks them before the library can verify them. The result is `MODEL_INTEGRITY_FAILED`.
 - **CORS**, if the models are on another origin: `Access-Control-Allow-Origin`.
 - **HTTPS.** Plain HTTP is accepted only for `localhost`.
+- **Range requests**, so that interrupted downloads can continue. Most servers support them. Without them a download
+  starts again.
+
+To have a second host of your own, list its base address in `mirrors` next to `models`.
 
 Keep the Apache-2.0 license text with the models you redistribute.
 
 ## Offline use
 
-The library caches models. Your application must cache itself, usually with a service worker: the page,
+The library caches models, and [`downloadModel`](api.md#downloadmodeloptions) fetches them ahead of use. Your application must cache itself, usually with a service worker: the page,
 its scripts and the engine chunk (`wasm-simd` or `wasm-relaxed-simd`, about 1.2 MB, 0.4 MB compressed).
 [`playground/vite.config.js`](../playground/vite.config.js) has a small service worker that does this.
 

@@ -73,6 +73,37 @@ describe('resolveModel', () => {
   });
 });
 
+describe('mirrors', () => {
+  const file = { ...asset, mirrors: ['https://c.test/z.gz'] };
+  const parsed = parseManifest({
+    ...valid,
+    vad: { ...asset, url: 'https://d.test/vad.gz' },
+    baseUrl: 'https://a.test/x/',
+    mirrors: ['https://b.test/y/'],
+    models: [{ id: 'one', languages: ['en'], file }],
+  });
+
+  test('of the manifest hold for relative URLs, those of a file for that file', () => {
+    const { asr, vad } = resolveModel(parsed, 'en');
+    expect(asr.url).toBe('https://a.test/x/a.gz');
+    expect(asr.mirrors).toEqual(['https://b.test/y/a.gz', 'https://c.test/z.gz']);
+    expect(vad.mirrors).toEqual([]);
+  });
+
+  test('must use HTTPS', () => {
+    const manifest = { ...parsed, mirrors: ['http://b.test/'] };
+    expect(() => resolveModel(manifest, 'en')).toThrow(/HTTPS/);
+  });
+
+  test('built in are pinned to a commit', () => {
+    const { vad, models } = DEFAULT_MANIFEST;
+    const urls = [vad, ...models.map((model) => model.file)].flatMap(({ mirrors = [] }) => mirrors);
+    expect(vad.mirrors).toHaveLength(1);
+    for (const url of urls)
+      expect(url).toMatch(/^https:\/\/raw\.githubusercontent\.com\/.*\/[0-9a-f]{40}\//);
+  });
+});
+
 describe('resolveDetector', () => {
   test('gives the files and every language once', () => {
     const { detector, vad, languages } = resolveDetector(DEFAULT_MANIFEST);
@@ -99,6 +130,8 @@ describe('parseManifest', () => {
     ['a bad size', { ...valid, vad: { ...asset, bytes: -1 } }],
     ['a huge size', { ...valid, vad: { ...asset, bytes: 1e12 } }],
     ['an unknown compression', { ...valid, vad: { ...asset, compression: 'zip' } }],
+    ['mirrors that are no list', { ...valid, mirrors: 'https://b.test/' }],
+    ['a bad mirror of a file', { ...valid, vad: { ...asset, mirrors: [1] } }],
     ['a missing URL', { ...valid, vad: { ...asset, url: '' } }],
     ['a model without id', { ...valid, models: [{ languages: ['en'], file: asset }] }],
     ['a model without languages', { ...valid, models: [{ id: 'x', languages: [], file: asset }] }],

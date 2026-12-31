@@ -5,6 +5,7 @@ Speech to text in the browser. The audio stays on the user's device.
 **[Try it in the playground](https://erfan-alk82.github.io/TinyASR.js/)**: speak or choose a file, no installation needed.
 
 [![CI](https://github.com/erfan-alk82/TinyASR.js/actions/workflows/ci.yml/badge.svg)](https://github.com/erfan-alk82/TinyASR.js/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/tinyasr-react)](https://www.npmjs.com/package/tinyasr-react)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
 TinyASR.js is a TypeScript SDK and React hook for [TinyASR](https://github.com/dkaraush/tinyasr), a
@@ -15,11 +16,12 @@ small speech recognizer compiled to WebAssembly. There is no server, API key or 
   sentence.
 - **75 languages**, including English and Persian. Each model is a 30–40 MB download.
 - **Language detection**, so an app can ask for the right model.
+- **Downloads that finish.** Interrupted downloads continue where they stopped, also after a reload.
 - **Offline** after the first use. Models are checksum-verified and cached.
 - **Word timestamps**, with SRT and VTT subtitle export, and the audio itself to draw or play.
 - **No bundler setup.** The worker and the WebAssembly engine are part of the package.
 
-> **Status: experimental (0.3).** The API may still change. See [what is tested](#browser-support).
+> **Status: experimental (0.4).** The API may still change. See [what is tested](#browser-support).
 
 ## Install
 
@@ -154,7 +156,8 @@ Real phones and Safari itself have not been tested yet. Reports are welcome.
 ## Privacy
 
 Audio and transcripts never leave the page, and there is no telemetry. The first use of a language
-downloads its model from Hugging Face, which sees an ordinary file request with the user's IP address.
+downloads its model from Hugging Face, or from GitHub if that fails. They see an ordinary file request with the
+user's IP address.
 You can [host the models yourself](docs/deployment.md#host-the-models-yourself) to avoid that.
 
 ## Contributing
@@ -169,6 +172,10 @@ npm install
 npm --prefix playground install
 npm run dev
 ```
+
+## Related
+
+[TinyTranslate.js](https://github.com/erfan-alk82/TinyTranslate.js) translates text in the browser in the same way.
 
 ## License
 

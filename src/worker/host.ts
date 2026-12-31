@@ -1,7 +1,8 @@
 import { ENGINE_SAMPLE_RATE, Resampler } from '../audio/resample.js';
 import { TinyASRError, serializeError, throwIfAborted } from '../errors.js';
-import { loadAsset } from '../models/download.js';
-import type { ModelAsset } from '../models/manifest.js';
+import { loadAll, loadAsset } from '../models/download.js';
+import type { LoadedAsset } from '../models/download.js';
+import type { ResolvedAsset } from '../models/manifest.js';
 import { joinSegments, toSegment } from '../text.js';
 import type { DetectedLanguage, Segment, Transcript, Word } from '../types.js';
 import { createEngine } from '../wasm/adapter.js';
@@ -111,26 +112,24 @@ export class InferenceHost {
   /** Loads two files at once and reports their progress as one. */
   async #loadBoth(
     id: number,
-    [first, second]: readonly [ModelAsset, ModelAsset],
+    assets: readonly [ResolvedAsset, ResolvedAsset],
     cache: boolean,
     signal: AbortSignal,
   ) {
-    const total = first.bytes + second.bytes;
-    const received = new Map<string, number>();
-    const load = (asset: ModelAsset) =>
-      loadAsset(asset, {
-        cache,
+    let total = 0;
+    const files = await loadAll(
+      assets,
+      {
         signal,
-        onBytes: (bytes) => {
-          received.set(asset.sha256, bytes);
-          const loaded = [...received.values()].reduce((sum, value) => sum + value, 0);
+        onProgress: (loaded, all) => {
+          total = all;
           this.#post({ type: 'PROGRESS', id, progress: { phase: 'download', loaded, total } });
         },
-      });
-
-    const files = await Promise.all([load(first), load(second)]);
+      },
+      (asset, transfer) => loadAsset(asset, { cache, ...transfer }),
+    );
     this.#post({ type: 'PROGRESS', id, progress: { phase: 'verify', loaded: total, total } });
-    return files;
+    return files as [LoadedAsset, LoadedAsset];
   }
 
   async #detect(id: number, config: DetectConfig, signal: AbortSignal): Promise<void> {

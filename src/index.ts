@@ -11,6 +11,8 @@ export type { SubtitleOptions } from './export/subtitles.js';
 export { clearModelCache } from './models/cache.js';
 export { listModels } from './models/list.js';
 export type { ListModelsOptions, ModelInfo } from './models/list.js';
+export { downloadModel, getDownloadSize } from './models/preload.js';
+export type { DownloadOptions, DownloadSize } from './models/preload.js';
 export type { ModelAsset, ModelEntry, ModelManifest } from './models/manifest.js';
 export type {
   DetectOptions,

@@ -5,6 +5,28 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and 
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-31
+
+### Added
+
+- Interrupted downloads continue where they stopped, also after a reload, and are retried after 1, 3 and 8 seconds.
+- 23 models and the voice detector have a second host, GitHub, for when Hugging Face fails. Manifests can list
+  `mirrors` for all files or for one.
+- `downloadModel` and `getDownloadSize`, to ask before a download and to prepare offline use.
+
+### Changed
+
+- When one of two files fails, the other download stops too.
+- `clearModelCache` resolves to `false` instead of rejecting when the browser forbids storage.
+- The package no longer declares a Node.js version. It runs in browsers, and builds with older versions work.
+- Every release is checked with publint and Are the Types Wrong.
+
+### Upgrading
+
+- If your page has a Content Security Policy, add `https://raw.githubusercontent.com` to `connect-src`. Without it
+  everything works, but only with the first host.
+- `MODEL_DOWNLOAD_FAILED` arrives later than before, because the library tries again first.
+
 ## [0.3.0] - 2026-12-31
 
 ### Added
@@ -48,7 +70,8 @@ The first release, on GitHub only.
 - `getCapabilities`, `listModels` and `clearModelCache`.
 - A playground that works offline, and examples for plain JavaScript, React and Next.js.
 
-[Unreleased]: https://github.com/erfan-alk82/TinyASR.js/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/erfan-alk82/TinyASR.js/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/erfan-alk82/TinyASR.js/releases/tag/v0.4.0
 [0.3.0]: https://github.com/erfan-alk82/TinyASR.js/releases/tag/v0.3.0
 [0.2.0]: https://github.com/erfan-alk82/TinyASR.js/releases/tag/v0.2.0
 [0.1.1]: https://github.com/erfan-alk82/TinyASR.js/releases/tag/v0.1.1
